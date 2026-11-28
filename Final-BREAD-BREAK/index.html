@@ -2927,24 +2927,24 @@
 
         <h2 class="text-xl sm:text-2xl font-bold text-amber-100">准备专心工作多久？</h2>
         <p class="text-xs sm:text-sm text-amber-100/65 mt-1">
-          Wake Break · 连续学习最多60分钟，暂停一下、伸展身体，再继续学习
+          Wake Break · 每学习60分钟提醒舒展身体；由你决定休息或继续学习
         </p>
 
         <p id="duo-timer-owner" class="duo-tag mt-4">현재 사용자: 나 · 완료한 일반 타이머만 기록됩니다.</p>
         <div class="grid grid-cols-5 gap-2 mt-5">
-          <button onclick="selectTimerMinutes(30)" data-min="30" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">30分钟</button>
           <button onclick="selectTimerMinutes(60)" data-min="60" class="timer-preset-btn btn-brass py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">60分钟</button>
           <button onclick="selectTimerMinutes(90)" data-min="90" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">90分钟</button>
           <button onclick="selectTimerMinutes(120)" data-min="120" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">120分钟</button>
+          <button onclick="selectTimerMinutes(180)" data-min="180" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">180分钟</button>
           <button onclick="selectTimerDemo()" data-min="demo" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-[11px] sm:text-xs font-bold text-amber-300 cursor-pointer" title="课堂演示用：8秒快速倒计时">开始演示</button>
         </div>
 
         <div class="mt-3 flex gap-2 items-center justify-center flex-wrap">
           <button type="button" class="timer-preset-btn btn-wood px-4 py-2 rounded-xl text-sm font-bold" data-min="free" onclick="selectFreeTimer()">♾️ 自由计时</button>
-          <label class="text-xs text-amber-100/80">自定分钟 <input id="bb-custom-min" type="number" min="1" max="1440" step="1" value="45" class="w-20 text-center rounded-lg border border-amber-600/50 bg-[#221309] px-2 py-2 text-amber-100"></label>
+          <label class="text-xs text-amber-100/80">自定分钟 <input id="bb-custom-min" type="number" min="60" max="1440" step="1" value="60" class="w-20 text-center rounded-lg border border-amber-600/50 bg-[#221309] px-2 py-2 text-amber-100"></label>
           <button type="button" class="btn-wood px-3 py-2 rounded-xl text-xs" onclick="selectCustomMinutes()">使用</button>
         </div>
-        <p id="bb-free-hint" class="text-xs text-amber-200/65 mt-2">自由计时从 00:00 开始，每30分钟提醒一次；可暂停并结束保存。</p>
+        <p id="bb-free-hint" class="text-xs text-amber-200/65 mt-2">自由计时从 00:00 开始，每60分钟提醒一次；可暂停并结束保存。</p>
         <p id="bb-study-sync-status" class="text-xs text-amber-200/80 mt-2" aria-live="polite">学习时间同步：等待开始</p>
         <div class="my-7 mx-auto w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[#1e1008] border-8 border-[#4f2f1c] shadow-inner flex flex-col items-center justify-center relative">
           <div class="absolute inset-2 rounded-full border border-dashed border-amber-400/25"></div>
@@ -2954,6 +2954,12 @@
           </div>
           <span class="text-[11px] text-amber-200/50 mt-2">面团正在后台醒发中</span>
         </div>
+        <div id="bb-hourly-break" class="hidden mb-3 rounded-xl border border-amber-500/50 p-3">
+          <p class="text-sm text-amber-100">🥐 Wake Break! · Stretch · 몸을 쭉 펴요!</p>
+          <div class="mt-2 flex gap-2 justify-center">
+            <button type="button" onclick="bbTakeHourlyBreak()" class="btn-brass px-3 py-2 rounded-lg text-xs">🥐 休息 / Bake</button>
+            <button type="button" onclick="document.getElementById('bb-hourly-break').classList.add('hidden')" class="btn-wood px-3 py-2 rounded-lg text-xs">继续 / Continue</button>
+          </div></div>
         <p id="timer-wake-schedule" class="text-xs text-amber-200/80 mb-3">Wake Break · 学习中最长60分钟提醒一次</p>
         <button type="button" onclick="selectWakeBreakDemo()" class="w-full text-xs text-amber-300 underline underline-offset-4 mb-4 cursor-pointer">🎬 演示途中醒身提醒（8秒 + 8秒，不累计学习）</button>
 
@@ -3475,7 +3481,7 @@ window.BREAD_BREAK_SUPABASE = {
     Object.assign(UI_TRANSLATIONS, {"挑一款今天想烤的面包吧！":{"en":"Pick a bread for today!","ko":"오늘 구울 빵을 골라 봐요!"},"面团正在醒来":{"en":"The dough is waking up","ko":"반죽이 깨어나는 중"},"暖暖的烤箱亮起来啦，面团正慢慢变蓬松。":{"en":"The oven glows warm as the dough slowly rises.","ko":"오븐이 따뜻하게 빛나고 반죽이 천천히 부풀어요."},"蓬松进行中":{"en":"Getting fluffy","ko":"몽글몽글 부푸는 중"},"面团鼓起来啦，香气正在一点点飘出来。":{"en":"The dough is rising and the bakery smells amazing.","ko":"반죽이 부풀고 고소한 향이 퍼져요."},"马上就要出炉啦":{"en":"Almost out of the oven","ko":"곧 빵이 나와요"},"表面渐渐烤成金黄色，热腾腾的面包马上就好！":{"en":"The crust turns golden. Fresh bread coming up!","ko":"겉이 노릇해지고 있어요. 갓 구운 빵이 곧 완성돼요!"},"🔥 烤箱暖起来啦！":{"en":"🔥 The oven is heating up!","ko":"🔥 오븐이 따뜻해지고 있어요!"},"⏸ 烤箱正等你加点火候～":{"en":"⏸ The oven is waiting for a little more heat~","ko":"⏸ 오븐에 열을 더해 주세요~"},"⏸ 按住按钮，给烤箱加点火候":{"en":"⏸ Hold to warm the oven","ko":"⏸ 꾹 눌러 오븐을 따뜻하게 해요"},"叮！烤箱正在等你～":{"en":"Ding! The oven is waiting~","ko":"띵! 오븐이 기다리고 있어요~"}});
 
     // Complete Korean/English labels for login, tiny hints, Wake Break and toast messages.
-    Object.assign(UI_TRANSLATIONS, {"使用 Google 账号登录 · Google로 로그인": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式 / 이메일 로그인 (备用)": {"en": "Other sign-in methods · Email", "ko": "다른 로그인 방법 · 이메일 로그인"}, "重新检查授权 / 권한 다시 확인": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号 / 로그아웃": {"en": "Sign out", "ko": "로그아웃"}, "Supabase JavaScript SDK 未加载，请检查网络连接。": {"en": "Unable to load Supabase. Check your connection.", "ko": "Supabase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."}, "Wake Break · 连续学习最多60分钟，暂停一下、伸展身体，再继续学习": {"en": "Wake Break · A small break at least once every 60 minutes", "ko": "Wake Break · 최대 60분마다 잠깐 쉬어요"}, "🎬 演示途中醒身提醒（8秒 + 8秒，不累计学习）": {"en": "🎬 Preview Wake Break (8s + 8s · not counted)", "ko": "🎬 Wake Break 시연 (8초 + 8초 · 시간 미반영)"}, "叮咚！面包等着被烤熟啦！🥐": {"en": "Ding-dong! Your bread is waiting to be baked! 🥐", "ko": "띵동! 빵이 구워지길 기다리고 있어요! 🥐"}, "暂时跳过": {"en": "Maybe later", "ko": "나중에"}, "开始学习计时": {"en": "Start study timer", "ko": "공부 타이머 시작"}, "先开始学习计时": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "先开始计时": {"en": "Start the timer first", "ko": "먼저 타이머를 시작해요"}, "先开始学习计时，休息时再烤面包 🥐": {"en": "Start studying first. Bake during Wake Break 🥐", "ko": "먼저 공부를 시작해요. Wake Break 때 빵을 구울 수 있어요 🥐"}, "先完成学习计时，再在 Wake Break 烤面包 🥐": {"en": "Complete a study interval before baking during Wake Break 🥐", "ko": "공부 시간을 채운 뒤 Wake Break 때 빵을 구워요 🥐"}, "先把上一等级的 8 款都烤一次，就能解锁啦": {"en": "Bake all 8 breads in the previous level to unlock this one", "ko": "이전 레벨의 빵 8종을 모두 구우면 열려요"}, "正在请求摄像头权限...": {"en": "Requesting camera permission…", "ko": "카메라 사용 권한을 요청하고 있어요…"}, "摄像头已连接成功（实时动作能量感应）": {"en": "Camera connected · motion detected live", "ko": "카메라 연결 완료 · 실시간 움직임 인식 중"}, "摄像头没能打开": {"en": "Could not open the camera", "ko": "카메라를 열 수 없어요"}, "未连接（可使用演示模式）": {"en": "Not connected (demo available)", "ko": "연결되지 않았어요 (시연 모드 사용 가능)"}, "请站到画面中，露出肩膀和双臂": {"en": "Keep your shoulders and arms in view", "ko": "어깨와 팔이 화면에 보이도록 해 주세요"}, "已识别上半身 · 动一动身体就会点亮烤箱": {"en": "Body detected · movement lights the oven", "ko": "상반신이 보여요 · 움직이면 오븐이 켜져요"}, "检测到明显舒展动作，感应非常灵敏！": {"en": "Movement detected!", "ko": "움직임을 감지했어요!"}, "请先允许摄像头权限，或点击下方“演示模式”进入烘焙": {"en": "Allow camera access, or use the demo mode below", "ko": "카메라 사용을 허용하거나 아래 시연 모드를 선택해 주세요"}, "● 演示模式（长按模拟自由舒展）": {"en": "● Demo · hold to simulate movement", "ko": "● 시연 모드 · 길게 눌러 움직임 체험"}, "● 自由舒展体感识别中": {"en": "● Motion detection active", "ko": "● 움직임 인식 중"}, "已跳过当前 10 秒阶段": {"en": "Skipped this 10-second stage", "ko": "현재 10초 단계를 건너뛰었어요"}, "高温焦化上色，热气正在升腾...": {"en": "The crust is turning golden…", "ko": "겉면이 노릇해지고 있어요…"}, "面团正在大幅度膨胀鼓起！": {"en": "The dough is rising and getting fluffy!", "ko": "반죽이 몽글몽글 부풀고 있어요!"}, "已从展示柜移出该条记录": {"en": "Removed from your bakery", "ko": "빵집 진열대에서 기록을 꺼냈어요"}, "尚未连接 Supabase，请先检查网络与连接配置。": {"en": "Not connected to Supabase. Check configuration and network.", "ko": "Supabase에 연결되지 않았어요. 설정과 인터넷 연결을 확인해 주세요."}, "Google 登录失败：": {"en": "Google sign-in failed: ", "ko": "Google 로그인에 실패했어요: "}, "。请确认 Supabase 中已启用 Google Provider，并已填写 Google Cloud OAuth Client ID / Secret。": {"en": ". Verify the Google provider and OAuth settings in Supabase.", "ko": " Supabase의 Google 로그인 및 OAuth 설정을 확인해 주세요."}, "登录邮件已发送！请点击邮件里的登录链接；如果邮件包含验证码，也可在下方输入。": {"en": "Sign-in email sent! Open the link or enter the code below.", "ko": "로그인 메일을 보냈어요! 메일의 링크를 누르거나 아래에 인증 코드를 입력해 주세요."}, "登录失败：": {"en": "Sign-in failed: ", "ko": "로그인에 실패했어요: "}, "验证成功，正在加载私人面包房…": {"en": "Verified! Loading your bakery…", "ko": "인증 완료! 우리 둘만의 빵집을 불러오는 중이에요…"}, "验证码未通过：": {"en": "Code verification failed: ", "ko": "인증 코드가 맞지 않아요: "}, "登录你的专属账号，即可同步心愿卡和邀请。": {"en": "Sign in to sync your wish cards and invitations.", "ko": "로그인하면 위시카드와 초대장을 동기화할 수 있어요."}, "请用你的邮箱登录。只有两位指定成员可以访问私人数据。": {"en": "Sign in. Only the two approved members can access private data.", "ko": "로그인해 주세요. 등록된 두 사람만 개인 기록을 볼 수 있어요."}, "账号已登录，但尚未完成双人成员授权。请在 Supabase SQL Editor 运行 authorize_two_users.sql，然后点击「重新检查授权」。": {"en": "Signed in, but both members must be authorized in Supabase. Run authorize_two_users.sql and check again.", "ko": "로그인은 되었지만 두 사람의 접근 권한 설정이 아직 끝나지 않았어요. Supabase에서 authorize_two_users.sql을 실행한 뒤 권한을 다시 확인해 주세요."}, "加载账号权限失败：": {"en": "Unable to load permissions: ", "ko": "계정 권한을 불러오지 못했어요: "}, "正在连接双人面包房…": {"en": "Connecting to your private bakery…", "ko": "우리 둘만의 빵집에 연결하는 중이에요…"}, "连接失败：": {"en": "Connection failed: ", "ko": "연결에 실패했어요: "}, "提示信息": {"en": "Notification", "ko": "알림"}, "💌 邀请消息": {"en": "💌 Invitations", "ko": "💌 초대 알림"}, "🎟 课堂演示：邀请流程": {"en": "🎟 Classroom preview: invitation", "ko": "🎟 수업 시연: 초대 과정"}, "本周两个人的学习进度": {"en": "This week’s study progress", "ko": "이번 주 두 사람의 공부 시간"}, "先타이머 시작": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "使用 Google 账号登录": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式": {"en": "Other sign-in methods", "ko": "다른 로그인 방법"}, "重新检查授权": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号": {"en": "Sign out", "ko": "로그아웃"}, "备用": {"en": "Backup", "ko": "대체"}, "未加载": {"en": "Not loaded", "ko": "불러오지 못했어요"}, "请选择": {"en": "Please select", "ko": "선택해 주세요"}});
+    Object.assign(UI_TRANSLATIONS, {"使用 Google 账号登录 · Google로 로그인": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式 / 이메일 로그인 (备用)": {"en": "Other sign-in methods · Email", "ko": "다른 로그인 방법 · 이메일 로그인"}, "重新检查授权 / 권한 다시 확인": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号 / 로그아웃": {"en": "Sign out", "ko": "로그아웃"}, "Supabase JavaScript SDK 未加载，请检查网络连接。": {"en": "Unable to load Supabase. Check your connection.", "ko": "Supabase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."}, "Wake Break · 每学习60分钟提醒舒展身体；由你决定休息或继续学习": {"en": "Wake Break · A small break at least once every 60 minutes", "ko": "Wake Break · 최대 60분마다 잠깐 쉬어요"}, "🎬 演示途中醒身提醒（8秒 + 8秒，不累计学习）": {"en": "🎬 Preview Wake Break (8s + 8s · not counted)", "ko": "🎬 Wake Break 시연 (8초 + 8초 · 시간 미반영)"}, "叮咚！面包等着被烤熟啦！🥐": {"en": "Ding-dong! Your bread is waiting to be baked! 🥐", "ko": "띵동! 빵이 구워지길 기다리고 있어요! 🥐"}, "暂时跳过": {"en": "Maybe later", "ko": "나중에"}, "开始学习计时": {"en": "Start study timer", "ko": "공부 타이머 시작"}, "先开始学习计时": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "先开始计时": {"en": "Start the timer first", "ko": "먼저 타이머를 시작해요"}, "先开始学习计时，休息时再烤面包 🥐": {"en": "Start studying first. Bake during Wake Break 🥐", "ko": "먼저 공부를 시작해요. Wake Break 때 빵을 구울 수 있어요 🥐"}, "先完成学习计时，再在 Wake Break 烤面包 🥐": {"en": "Complete a study interval before baking during Wake Break 🥐", "ko": "공부 시간을 채운 뒤 Wake Break 때 빵을 구워요 🥐"}, "先把上一等级的 8 款都烤一次，就能解锁啦": {"en": "Bake all 8 breads in the previous level to unlock this one", "ko": "이전 레벨의 빵 8종을 모두 구우면 열려요"}, "正在请求摄像头权限...": {"en": "Requesting camera permission…", "ko": "카메라 사용 권한을 요청하고 있어요…"}, "摄像头已连接成功（实时动作能量感应）": {"en": "Camera connected · motion detected live", "ko": "카메라 연결 완료 · 실시간 움직임 인식 중"}, "摄像头没能打开": {"en": "Could not open the camera", "ko": "카메라를 열 수 없어요"}, "未连接（可使用演示模式）": {"en": "Not connected (demo available)", "ko": "연결되지 않았어요 (시연 모드 사용 가능)"}, "请站到画面中，露出肩膀和双臂": {"en": "Keep your shoulders and arms in view", "ko": "어깨와 팔이 화면에 보이도록 해 주세요"}, "已识别上半身 · 动一动身体就会点亮烤箱": {"en": "Body detected · movement lights the oven", "ko": "상반신이 보여요 · 움직이면 오븐이 켜져요"}, "检测到明显舒展动作，感应非常灵敏！": {"en": "Movement detected!", "ko": "움직임을 감지했어요!"}, "请先允许摄像头权限，或点击下方“演示模式”进入烘焙": {"en": "Allow camera access, or use the demo mode below", "ko": "카메라 사용을 허용하거나 아래 시연 모드를 선택해 주세요"}, "● 演示模式（长按模拟自由舒展）": {"en": "● Demo · hold to simulate movement", "ko": "● 시연 모드 · 길게 눌러 움직임 체험"}, "● 自由舒展体感识别中": {"en": "● Motion detection active", "ko": "● 움직임 인식 중"}, "已跳过当前 10 秒阶段": {"en": "Skipped this 10-second stage", "ko": "현재 10초 단계를 건너뛰었어요"}, "高温焦化上色，热气正在升腾...": {"en": "The crust is turning golden…", "ko": "겉면이 노릇해지고 있어요…"}, "面团正在大幅度膨胀鼓起！": {"en": "The dough is rising and getting fluffy!", "ko": "반죽이 몽글몽글 부풀고 있어요!"}, "已从展示柜移出该条记录": {"en": "Removed from your bakery", "ko": "빵집 진열대에서 기록을 꺼냈어요"}, "尚未连接 Supabase，请先检查网络与连接配置。": {"en": "Not connected to Supabase. Check configuration and network.", "ko": "Supabase에 연결되지 않았어요. 설정과 인터넷 연결을 확인해 주세요."}, "Google 登录失败：": {"en": "Google sign-in failed: ", "ko": "Google 로그인에 실패했어요: "}, "。请确认 Supabase 中已启用 Google Provider，并已填写 Google Cloud OAuth Client ID / Secret。": {"en": ". Verify the Google provider and OAuth settings in Supabase.", "ko": " Supabase의 Google 로그인 및 OAuth 설정을 확인해 주세요."}, "登录邮件已发送！请点击邮件里的登录链接；如果邮件包含验证码，也可在下方输入。": {"en": "Sign-in email sent! Open the link or enter the code below.", "ko": "로그인 메일을 보냈어요! 메일의 링크를 누르거나 아래에 인증 코드를 입력해 주세요."}, "登录失败：": {"en": "Sign-in failed: ", "ko": "로그인에 실패했어요: "}, "验证成功，正在加载私人面包房…": {"en": "Verified! Loading your bakery…", "ko": "인증 완료! 우리 둘만의 빵집을 불러오는 중이에요…"}, "验证码未通过：": {"en": "Code verification failed: ", "ko": "인증 코드가 맞지 않아요: "}, "登录你的专属账号，即可同步心愿卡和邀请。": {"en": "Sign in to sync your wish cards and invitations.", "ko": "로그인하면 위시카드와 초대장을 동기화할 수 있어요."}, "请用你的邮箱登录。只有两位指定成员可以访问私人数据。": {"en": "Sign in. Only the two approved members can access private data.", "ko": "로그인해 주세요. 등록된 두 사람만 개인 기록을 볼 수 있어요."}, "账号已登录，但尚未完成双人成员授权。请在 Supabase SQL Editor 运行 authorize_two_users.sql，然后点击「重新检查授权」。": {"en": "Signed in, but both members must be authorized in Supabase. Run authorize_two_users.sql and check again.", "ko": "로그인은 되었지만 두 사람의 접근 권한 설정이 아직 끝나지 않았어요. Supabase에서 authorize_two_users.sql을 실행한 뒤 권한을 다시 확인해 주세요."}, "加载账号权限失败：": {"en": "Unable to load permissions: ", "ko": "계정 권한을 불러오지 못했어요: "}, "正在连接双人面包房…": {"en": "Connecting to your private bakery…", "ko": "우리 둘만의 빵집에 연결하는 중이에요…"}, "连接失败：": {"en": "Connection failed: ", "ko": "연결에 실패했어요: "}, "提示信息": {"en": "Notification", "ko": "알림"}, "💌 邀请消息": {"en": "💌 Invitations", "ko": "💌 초대 알림"}, "🎟 课堂演示：邀请流程": {"en": "🎟 Classroom preview: invitation", "ko": "🎟 수업 시연: 초대 과정"}, "本周两个人的学习进度": {"en": "This week’s study progress", "ko": "이번 주 두 사람의 공부 시간"}, "先타이머 시작": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "使用 Google 账号登录": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式": {"en": "Other sign-in methods", "ko": "다른 로그인 방법"}, "重新检查授权": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号": {"en": "Sign out", "ko": "로그아웃"}, "备用": {"en": "Backup", "ko": "대체"}, "未加载": {"en": "Not loaded", "ko": "불러오지 못했어요"}, "请选择": {"en": "Please select", "ko": "선택해 주세요"}});
     const UI_TRANSLATED_ORIGINAL = new WeakMap();
     const UI_TRANSLATED_LAST = new WeakMap();
     let currentLanguage = 'ko'; // Korean first for the class demonstration; language choice is still saved.
@@ -4550,26 +4556,25 @@ window.BREAD_BREAK_SUPABASE = {
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    // Two kinds of breaks: Wake Break (30/60-minute checkpoints) and Dating Break (dual 20h unlock).
+    // Two kinds of breaks: Wake Break (60-minute checkpoints) and Dating Break (dual 20h unlock).
     function wakeBreakMilestoneSeconds() {
       if(appState.timerFreeMode){
         const elapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-        return [Math.floor(elapsed/1800)*1800+1800];
+        return [Math.floor(elapsed/3600)*3600+3600];
       }
       if(appState.timerDemoFlow) return appState.timerTotalSeconds>8?[8]:[]; // 16-second demo gets a midway break.
-      if(appState.timerTotalSeconds > 1800) return Array.from({length:Math.floor((appState.timerTotalSeconds-1)/1800)},(_,i)=>(i+1)*1800);
-      return []; // completed 30-minute sessions stop at the end.
+      if(appState.timerTotalSeconds > 3600) return Array.from({length:Math.floor((appState.timerTotalSeconds-1)/3600)},(_,i)=>(i+1)*3600);
+      return []; // completed 60-minute sessions stop at the end.
     }
     function wakeTimerSummary() {
       const mins=Math.round(appState.timerTotalSeconds/60);
-      if(appState.timerFreeMode)return ({zh:'自由计时 · 每30分钟提醒活动',en:'Open timer · stretch every 30 minutes',ko:'자유 타이머 · 30분마다 움직이기'})[currentLanguage]||'自由计时';
+      if(appState.timerFreeMode)return ({zh:'自由计时 · 每60分钟提醒活动',en:'Open timer · stretch every 60 minutes',ko:'자유 타이머 · 60분마다 움직이기'})[currentLanguage]||'自由计时';
       return appState.timerDemoFlow
         ?duoL('wakeDemoSchedule')
         :mins===120?duoL('wake120')
         :mins===90?duoL('wake90')
         :mins===60?duoL('wake60')
-        :mins===30?duoL('wake30')
-        :duoL('wakeDemoSchedule');
+        :({zh:'Wake Break · 每60分钟及结束时提醒',en:'Wake Break · every hour and at completion',ko:'Wake Break · 60분마다 및 종료 시 알림'}[currentLanguage]);
     }
     function updateTimerUI() {
       const str = formatSeconds(appState.timerFreeMode ? appState.timerTotalSeconds-appState.timerRemainingSeconds : appState.timerRemainingSeconds);
@@ -4638,6 +4643,7 @@ window.BREAD_BREAK_SUPABASE = {
       }catch(e){console.warn('Unable to save active work timer:',e);}
     }
     function resetTimerBreakFlags(){
+      document.getElementById('bb-hourly-break')?.classList.add('hidden');
       appState.timerBreakPending=false;
       appState.timerBreakReturn=false;
       appState.timerWaitingForBreak=false;
@@ -4658,18 +4664,18 @@ window.BREAD_BREAK_SUPABASE = {
       if(appState.timerFreeMode && appState.timerRemainingSeconds < delta+120){const extra=Math.ceil((delta+120)/86400)*86400;appState.timerTotalSeconds+=extra;appState.timerRemainingSeconds+=extra;}
       const newElapsed=Math.min(appState.timerTotalSeconds,oldElapsed+delta);
       const threshold=appState.timerFreeMode
-        ? ((Math.floor(oldElapsed/1800)+1)*1800 <= newElapsed ? (Math.floor(oldElapsed/1800)+1)*1800 : undefined)
+        ? ((Math.floor(oldElapsed/3600)+1)*3600 <= newElapsed ? (Math.floor(oldElapsed/3600)+1)*3600 : undefined)
         :wakeBreakMilestoneSeconds().find(t=>oldElapsed<t && newElapsed>=t);
-      const stoppingAt=appState.timerFreeMode?newElapsed:(threshold??newElapsed);
+      const stoppingAt=appState.timerDemoFlow?(threshold??newElapsed):newElapsed;
       // Free timing continues until the learner explicitly pauses or ends.
       appState.timerRemainingSeconds=appState.timerTotalSeconds-stoppingAt;
       appState._timerLastWallTs=oldTs+delta*1000;
       updateTimerUI();
       persistWorkTimer(true);
       if(!appState.timerDemoFlow){bbQueueCurrentMinutes();void bbSyncStudyMinutes();}
-      if(appState.timerFreeMode && threshold!==undefined){
-        if(document.visibilityState==='visible'){showToast(duoL('wakePauseTitle'));if(typeof bbPlayWakeChime==='function')bbPlayWakeChime();}
-      }else if(threshold!==undefined){
+      if(!appState.timerDemoFlow && threshold!==undefined && appState.timerRemainingSeconds>0){
+        if(document.visibilityState==='visible'){bbOfferHourlyBreak();if(typeof bbPlayWakeChime==='function')bbPlayWakeChime();}
+      }else if(appState.timerDemoFlow && threshold!==undefined){
         showWakeBreak(true);
         return;
       }
@@ -4859,7 +4865,7 @@ window.BREAD_BREAK_SUPABASE = {
     function selectCustomMinutes(){
       const input=document.getElementById('bb-custom-min');
       const mins=Math.trunc(Number(input?.value));
-      if(!Number.isFinite(mins)||mins<1||mins>1440){showToast('请输入 1 至 1440 分钟');return;}
+      if(!Number.isFinite(mins)||mins<60||mins>1440){showToast('请输入 60 至 1440 分钟');return;}
       if(appState.timerRunning){showToast('请先暂停或结束当前学习');return;}
       selectTimerMinutes(mins);
     }
@@ -4889,7 +4895,7 @@ window.BREAD_BREAK_SUPABASE = {
       showToast(appState.timerCompletionPending?'学习分钟正在同步，网络恢复后会继续重试':'学习时间已保存并累计');
     }
     function selectTimerDemo() {
-      selectTimerMinutes(30);
+      selectTimerMinutes(60);
       appState.timerTotalSeconds=8;
       appState.timerRemainingSeconds=8;
       appState.timerDemoFlow=true;
@@ -4907,6 +4913,17 @@ window.BREAD_BREAK_SUPABASE = {
       updateTimerUI();
       persistWorkTimer(true);
       showToast(duoL('wakeDemoNotCount'));
+    }
+    function bbOfferHourlyBreak(){
+      const el=document.getElementById('bb-hourly-break');if(el)el.classList.remove('hidden');
+      showToast(duoL('wakePauseTitle'));
+    }
+    function bbTakeHourlyBreak(){
+      if(!appState.timerRunning)return;
+      advanceWorkTimerClock();if(!appState.timerRunning)return;
+      document.getElementById('bb-hourly-break')?.classList.add('hidden');
+      void bbCancelPushAlerts(appState.timerSessionToken);
+      showWakeBreak(true);
     }
     function showWakeBreak(isMidway,silent=false){
       appState.timerBreakPending=isMidway;
@@ -6566,7 +6583,7 @@ window.BREAD_BREAK_SUPABASE = {
       clearInterval(appState.timerInterval);
       appState.timerRunning=false;
       workTimerRestoredKey=null;
-      selectTimerMinutes(30);
+      selectTimerMinutes(60);
       duoCloudAuthGate(true,'登录你的专属账号，即可同步心愿卡和邀请。');
     }
     function duoRoleOf(id){return duoCloud.members?.find(x=>x.user_id===id)?.member_role||'friend';}
@@ -6657,7 +6674,7 @@ window.BREAD_BREAK_SUPABASE = {
     setLanguage=function(lang){__duoOriginalSetLanguage(lang);duoRender();};
     window.addEventListener('DOMContentLoaded',()=>{
       // Do not wipe a saved phone/laptop session during initial setup.
-      selectTimerMinutes(30,true);duoRender();
+      selectTimerMinutes(60,true);duoRender();
       if(!duoCloud.enabled)restoreWorkTimer();
       bbRefreshSoundButton();
       void duoCloudStart();
@@ -6735,7 +6752,7 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function bbCurrentReminderMarker(){
       const elapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-      if(appState.timerFreeMode)return (Math.floor(elapsed/1800)+1)*1800;
+      if(appState.timerFreeMode)return (Math.floor(elapsed/3600)+1)*3600;
       const milestones=[...wakeBreakMilestoneSeconds(),appState.timerTotalSeconds];
       return milestones.find(x=>x>elapsed)||null;
     }
@@ -6774,13 +6791,13 @@ window.BREAD_BREAK_SUPABASE = {
           .eq('user_id',duoCloud.user.id).eq('state','scheduled').neq('session_token',token).not('session_token','like','test-%');
         if(cancelError)throw cancelError;
         if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
-        const markers=appState.timerFreeMode?Array.from({length:4},(_,i)=>marker+i*1800).filter(x=>x<=7200):[marker];
-        if(!markers.length){bbPushHint('超过后台当前支持的2小时提醒范围；计时继续。');return false;}
+        const markers=(appState.timerFreeMode?Array.from({length:24},(_,i)=>marker+i*3600):[...wakeBreakMilestoneSeconds(),appState.timerTotalSeconds].filter(x=>x>=marker)).filter(x=>x<=86400);
+        if(!markers.length){bbPushHint('已超过24小时的预约范围；计时继续。');return false;}
         for(const m of markers){
           if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
           const payload={user_id:duoCloud.user.id,session_token:token,marker_seconds:m,due_at:new Date(Date.parse(due)+(m-marker)*1000).toISOString(),state:'scheduled'};
           const {error}=await duoCloud.api.from('bb_break_alerts').upsert(payload,{onConflict:'user_id,session_token,marker_seconds',ignoreDuplicates:true});
-          if(error)throw error;
+          if(error){if(error.code==='23514'&&m>7200){bbPushHint('已预约可用的前两小时提醒；后台需更新以支持更长时间。');return true;}throw error;}
           const {error:updateError}=await duoCloud.api.from('bb_break_alerts').update({due_at:payload.due_at,state:'scheduled'}).eq('user_id',payload.user_id).eq('session_token',token).eq('marker_seconds',m).eq('state','cancelled');
           if(updateError)throw updateError;
         }
@@ -6982,6 +6999,7 @@ window.BREAD_BREAK_SUPABASE = {
     function bbOpenWakeFromNotification(){
       if(appState.timerRunning)advanceWorkTimerClock();
       navigateTo('timer');
+      if(appState.timerRunning&&!appState.timerDemoFlow&&appState.timerTotalSeconds-appState.timerRemainingSeconds>=3600)bbOfferHourlyBreak();
     }
     if('serviceWorker' in navigator){
       navigator.serviceWorker.addEventListener('message',event=>{
