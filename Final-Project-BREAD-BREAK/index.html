@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="robots" content="noindex" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="/manifest.webmanifest?v=5" />
   <meta name="theme-color" content="#352319" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2380,17 +2381,31 @@
     html[lang="ko"] .font-signage:not(h2) {
       font-family: "Fraunces", Georgia, serif;
     }
+
+    /* Smartphone performance: camera, skeleton and warm bread are priority;
+       decorative background blur, infinite particles and animated shadows are not. */
+    @media (max-width: 900px) {
+      body.bb-camera-active #window-particles,
+      body.bb-camera-active #corner-seasonal-prop,
+      body.bb-camera-active .energy-spark { display:none!important; }
+      body.bb-camera-active #oven-heating-tube {box-shadow:none!important;}
+      body.bb-camera-active #baking-motion-canvas,
+      body.bb-camera-active #setup-pose-canvas {filter:none!important;}
+      body.bb-camera-active .animate-ping { animation:none!important; }
+    }
   </style>
   <!-- Google Fonts: Slab Serif Signage + Clean Rounded Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <meta name="robots" content="noindex" />
+  <meta name="robots" content="noindex, nofollow" />
   <!-- Tone.js for gentle oven chime & warm ambient sound effects -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Tone.js is an optional desktop ambience library, never load it on phones.
+       iPhone baking uses the small preloaded Web Audio WAV buffers instead. -->
+  <script>if(!matchMedia('(max-width: 900px)').matches){const t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js';t.defer=true;document.head.appendChild(t);}</script>
   <!-- MediaPipe Pose for full-body skeleton preview -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <!-- Drawing utilities removed: skeleton is drawn by our own tiny Canvas renderer. -->
 
   <style id="bundled-theme-css">
 
@@ -2707,6 +2722,12 @@
   
 </style>
   <!-- The visual styles and app scripts are embedded for reliable Netlify Drop deployment. -->
+<style>.bb-inbox-badge{position:absolute;top:-11px;right:-15px;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ed5c46;color:#fff;font-size:11px;font-weight:800;border:2px solid #362112;box-shadow:0 0 10px rgba(255,129,84,.55)}
+.bb-inline-badge{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;margin-left:10px;border-radius:99px;background:#ed5c46;color:#fff;font-size:12px;font-weight:800}
+.bb-inbox-badge.hidden,.bb-inline-badge.hidden{display:none}
+.bb-week-track.studying{border-color:#ffd084;box-shadow:0 0 11px rgba(255,186,75,.54)}
+body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-prop{display:none!important}
+</style>
 </head>
 <body class="bakery-grain relative flex flex-col justify-between min-h-[100dvh]">
 
@@ -2751,6 +2772,7 @@
     </div>
 
     <button id="bb-logout" class="duo-tag hidden cursor-pointer" type="button" onclick="bbSignOut()">로그아웃</button>
+    <button id="bb-teacher-exit" class="duo-tag hidden cursor-pointer" type="button" onclick="location.assign(location.pathname)">🎬 시연 모드 · 로그인</button>
 
     <!-- Live Seasonal Atmosphere Switcher Pill -->
     <div class="flex items-center gap-1.5 bg-[#24140b]/90 border border-amber-500/25 rounded-full p-1 shadow-lg">
@@ -2778,6 +2800,7 @@
         <button type="submit" class="btn-wood py-2 rounded-xl font-bold cursor-pointer">인증 코드 확인</button>
       </form>
       </details>
+      <button id="bb-teacher-gate" type="button" class="bb-google-login" style="margin:15px auto 3px;background:#64401f;border:1px solid #f0bc74;color:#fff5df;font-size:13px" onclick="bbOpenTeacherPreview()">🎬 不用登录，体验 APP 演示</button>
       <button type="button" class="bb-auth-small" onclick="bbRetryAuth()">重新检查授权 / 권한 다시 확인</button>
       <button type="button" class="bb-auth-small" onclick="bbSignOut()">退出当前账号 / 로그아웃</button>
     </div>
@@ -2832,6 +2855,7 @@
     <section id="view-home" class="view-section flex-col items-center justify-center min-h-[82dvh] py-4">
       <div class="w-full max-w-4xl mx-auto">
         <!-- ONLY when an invitation exists; never lead the home with study comparison. -->
+        <button type="button" id="bb-demo-home-invite-notice" onclick="bbDemoGoInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-dashed border-amber-300/70 bg-[#3b2a1a] px-4 py-3 text-amber-100 shadow-lg cursor-pointer" aria-live="polite"></button>
         <button type="button" id="duo-home-invite-notice" onclick="duoOpenInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-amber-300/45 bg-[#4b3020]/95 px-4 py-3 text-amber-100 shadow-lg hover:bg-[#5b3a25] transition cursor-pointer" aria-live="polite"></button>
         <!-- Two compact progress bars, always visible as soon as the bakery door opens. -->
         <div id="bb-home-duo-progress" class="bb-week-strip" aria-label="本周两个人的学习进度">
@@ -2905,7 +2929,7 @@
         </div>
         <button type="button" onclick="navigateTo('wishes')" class="counter-card w-full rounded-3xl px-5 py-4 sm:px-6 mt-4 text-left hover:border-amber-400/60 transition group cursor-pointer flex items-center justify-between gap-4">
           <div class="flex items-center gap-4">
-            <span class="text-2xl" aria-hidden="true">☕</span>
+            <span class="text-2xl relative" aria-hidden="true">☕<span id="bb-home-inbox-count" class="hidden bb-inbox-badge"></span></span>
             <div><h3 class="text-base sm:text-lg font-bold text-amber-100" data-bb-home-wish-title>咖啡厅心愿卡</h3><p class="text-xs text-amber-100/60 mt-1" data-bb-home-wish-sub>收藏想去的店 · 约好下次一起去</p></div>
           </div><span class="text-amber-300 text-lg group-hover:translate-x-1 transition">→</span>
         </button>
@@ -2927,24 +2951,25 @@
 
         <h2 class="text-xl sm:text-2xl font-bold text-amber-100">准备专心工作多久？</h2>
         <p class="text-xs sm:text-sm text-amber-100/65 mt-1">
-          Wake Break · 每学习60分钟提醒舒展身体；由你决定休息或继续学习
+          Wake Break · 每40分钟提醒站起来舒展身体
         </p>
 
         <p id="duo-timer-owner" class="duo-tag mt-4">현재 사용자: 나 · 완료한 일반 타이머만 기록됩니다.</p>
-        <div class="grid grid-cols-5 gap-2 mt-5">
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-5">
+          <button onclick="selectTimerMinutes(30)" data-min="30" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">30分钟</button>
+          <button onclick="selectTimerMinutes(40)" data-min="40" class="timer-preset-btn btn-brass py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">40分钟</button>
           <button onclick="selectTimerMinutes(60)" data-min="60" class="timer-preset-btn btn-brass py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">60分钟</button>
           <button onclick="selectTimerMinutes(90)" data-min="90" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">90分钟</button>
           <button onclick="selectTimerMinutes(120)" data-min="120" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">120分钟</button>
-          <button onclick="selectTimerMinutes(180)" data-min="180" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">180分钟</button>
-          <button onclick="selectTimerDemo()" data-min="demo" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-[11px] sm:text-xs font-bold text-amber-300 cursor-pointer" title="课堂演示用：8秒快速倒计时">开始演示</button>
+          <button onclick="selectTimerDemo()" data-min="demo" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-[11px] sm:text-xs font-bold text-amber-300 cursor-pointer" title="课堂演示用：8秒倒计时（不计入真实学习）">🎬 8秒测试</button>
         </div>
 
         <div class="mt-3 flex gap-2 items-center justify-center flex-wrap">
           <button type="button" class="timer-preset-btn btn-wood px-4 py-2 rounded-xl text-sm font-bold" data-min="free" onclick="selectFreeTimer()">♾️ 自由计时</button>
-          <label class="text-xs text-amber-100/80">自定分钟 <input id="bb-custom-min" type="number" min="60" max="1440" step="1" value="60" class="w-20 text-center rounded-lg border border-amber-600/50 bg-[#221309] px-2 py-2 text-amber-100"></label>
+          <label class="text-xs text-amber-100/80">自定分钟 <input id="bb-custom-min" type="number" min="1" max="1440" step="1" value="40" class="w-20 text-center rounded-lg border border-amber-600/50 bg-[#221309] px-2 py-2 text-amber-100"></label>
           <button type="button" class="btn-wood px-3 py-2 rounded-xl text-xs" onclick="selectCustomMinutes()">使用</button>
         </div>
-        <p id="bb-free-hint" class="text-xs text-amber-200/65 mt-2">自由计时从 00:00 开始，每60分钟提醒一次；可暂停并结束保存。</p>
+        <p id="bb-free-hint" class="text-xs text-amber-200/65 mt-2">自由计时从 00:00 开始，每40分钟提醒一次；可暂停并结束保存。</p>
         <p id="bb-study-sync-status" class="text-xs text-amber-200/80 mt-2" aria-live="polite">学习时间同步：等待开始</p>
         <div class="my-7 mx-auto w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-[#1e1008] border-8 border-[#4f2f1c] shadow-inner flex flex-col items-center justify-center relative">
           <div class="absolute inset-2 rounded-full border border-dashed border-amber-400/25"></div>
@@ -2954,14 +2979,14 @@
           </div>
           <span class="text-[11px] text-amber-200/50 mt-2">面团正在后台醒发中</span>
         </div>
-        <div id="bb-hourly-break" class="hidden mb-3 rounded-xl border border-amber-500/50 p-3">
-          <p class="text-sm text-amber-100">🥐 Wake Break! · Stretch · 몸을 쭉 펴요!</p>
-          <div class="mt-2 flex gap-2 justify-center">
-            <button type="button" onclick="bbTakeHourlyBreak()" class="btn-brass px-3 py-2 rounded-lg text-xs">🥐 休息 / Bake</button>
-            <button type="button" onclick="document.getElementById('bb-hourly-break').classList.add('hidden')" class="btn-wood px-3 py-2 rounded-lg text-xs">继续 / Continue</button>
-          </div></div>
         <p id="timer-wake-schedule" class="text-xs text-amber-200/80 mb-3">Wake Break · 学习中最长60分钟提醒一次</p>
-        <button type="button" onclick="selectWakeBreakDemo()" class="w-full text-xs text-amber-300 underline underline-offset-4 mb-4 cursor-pointer">🎬 演示途中醒身提醒（8秒 + 8秒，不累计学习）</button>
+        <button type="button" onclick="selectWakeBreakDemo()" class="w-full text-xs text-amber-300 underline underline-offset-4 mb-4 cursor-pointer">🎬 演示：8秒学习＋10秒动作烘焙（不计正式记录）</button>
+        <div id="bb-full-demo-callout" class="rounded-2xl p-3.5 mb-4 border border-dashed border-amber-300/45 bg-[#392317] text-amber-50 text-left">
+          <div class="flex items-center justify-between gap-2 mb-1"><strong class="text-sm">🎬 完整测试模式 · 8秒计时 + 10秒烘焙</strong><span class="rounded-lg bg-[#705035] px-2 py-1 text-[10px]">DEMO / 테스트</span></div>
+          <p class="text-xs text-amber-200/80 mb-3">演示数据与正式学习时间分开。烘焙结束后可模拟20小时，并发送朋友真正能收到的测试邀请。</p>
+          <div class="flex gap-2 flex-wrap"><button type="button" onclick="bbDemoBegin()" class="btn-brass rounded-xl px-4 py-2.5 text-xs font-bold">▶ 进入完整测试</button><button type="button" onclick="bbDemoExit()" class="btn-wood rounded-xl px-3 py-2.5 text-xs">退出测试</button></div>
+          <p id="bb-demo-current-state" class="mt-2 text-xs text-amber-200/75" aria-live="polite"></p>
+        </div>
 
         <div class="flex items-center justify-center gap-3">
           <button id="timer-toggle-btn" onclick="toggleWorkTimer()" class="btn-brass flex-1 py-3.5 rounded-2xl font-bold text-base cursor-pointer">
@@ -2980,13 +3005,22 @@
         <button type="button" id="bb-push-enable" onclick="bbEnablePush()" class="mt-4 text-xs text-amber-200/75 underline underline-offset-4 cursor-pointer" style="display:block;width:100%;text-align:center">🔔 알림 켜기</button>
         <div class="mt-2 flex justify-center flex-wrap gap-2">
           <button type="button" onclick="bbTestSound()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔊 测试叮声</button>
-          <button type="button" onclick="bbTestSystemNotification()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔔 测试本机通知</button>
-          <button type="button" onclick="bbTestRemotePush()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔔 30秒服务器推送测试</button>
+          <button type="button" onclick="bbTestOvenSound()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔊 测试烤箱声</button>
+          <button type="button" onclick="bbTestSystemNotification()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔔 测试手机通知</button>
           <button type="button" onclick="bbCheckPushStatus()" class="btn-wood px-3 py-2 rounded-xl text-xs">🔎 查看预约状态</button>
         </div>
         <p id="bb-sound-hint" class="text-[11px] text-amber-100/70 mt-1" aria-live="polite">iPhone 请从主屏幕图标打开；静音模式可能阻止网页音效。</p>
         <p id="bb-push-hint" class="text-[11px] text-amber-100/70 mt-1" aria-live="polite"></p>
 
+        <!-- Gentle non-blocking reminders: work keeps counting until the user decides to pause. -->
+        <div id="bb-continuous-break-banner" class="hidden mb-3 rounded-2xl border border-amber-300/50 bg-[#57331c] px-4 py-3 text-left shadow-lg" role="status" aria-live="polite">
+          <div id="bb-continuous-break-title" class="text-sm font-bold text-amber-100">🥐 到时间活动一下啦！</div>
+          <div id="bb-continuous-break-desc" class="text-xs text-amber-200/90 mt-1">学习时间仍在继续累计，不用赶着停下来。</div>
+          <div class="flex flex-wrap gap-2 mt-2">
+            <button id="bb-continuous-bake-btn" type="button" onclick="bbStartContinuousBakeBreak()" class="btn-brass rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">🥐 现在休息烘焙</button>
+            <button id="bb-continuous-later-btn" type="button" onclick="bbDismissContinuousBreak()" class="btn-wood rounded-xl px-3 py-2 text-xs cursor-pointer">继续学习（不会暂停）</button>
+          </div>
+        </div>
         <div id="timer-finished-overlay" class="hidden absolute inset-0 rounded-3xl bg-[#231208]/95 backdrop-blur-md p-6 flex flex-col items-center justify-center text-center z-20 border-2 border-amber-400/50">
           <div class="w-20 h-20 rounded-full bg-amber-500/20 border border-amber-300/40 flex items-center justify-center text-4xl mb-4 animate-bounce">
             🥐
@@ -3120,8 +3154,8 @@
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-[#221209]/90 border border-amber-500/20">
-                  <div class="text-xs font-bold text-amber-300 mb-1">💛 自由护腰舒展规则（共 30 秒）</div>
-                  <p class="text-xs text-amber-100/75 leading-relaxed">
+                  <div id="bb-bake-rule-title" class="text-xs font-bold text-amber-300 mb-1">💛 自由护腰舒展规则（共 30 秒）</div>
+                  <p id="bb-bake-rule-description" class="text-xs text-amber-100/75 leading-relaxed">
                     可以举手、活动肩膀或轻轻伸展上半身，不需要拍到腿脚。静止时烘焙暂停，累计活动 30 秒即可出炉。
                   </p>
                 </div>
@@ -3132,8 +3166,11 @@
               <button id="btn-start-real-baking" onclick="startBakingSession(false)" class="btn-brass w-full py-3.5 rounded-2xl font-bold text-base cursor-pointer">
                 开始身体烘焙
               </button>
-              <button onclick="startBakingSession(true)" class="btn-wood w-full py-3 rounded-2xl text-xs sm:text-sm font-medium text-amber-200/85 cursor-pointer">
-                演示模式（无摄像头 / 长按模拟自由舒展）
+              <div id="bb-camera-demo-notice" class="hidden rounded-xl bg-emerald-950/45 border border-emerald-400/35 text-emerald-100 px-3 py-3 text-xs leading-relaxed" role="status">
+                🎬 课堂演示：真正使用摄像头识别上半身动作。累计有效运动 8 秒出炉，停下即暂停；无需长按。
+              </div>
+              <button id="bb-camera-fallback-hold" onclick="startBakingSession(true)" class="btn-wood w-full py-3 rounded-2xl text-xs sm:text-sm font-medium text-amber-200/85 cursor-pointer">
+                摄像头不可用时的备用按住模拟（不属于课堂演示）
               </button>
             </div>
           </div>
@@ -3239,7 +3276,7 @@
                 </div>
                 <div class="w-full h-2.5 rounded-full bg-black/60 overflow-hidden relative">
                   <!-- Threshold marker at 28% -->
-                  <div class="absolute top-0 bottom-0 left-[28%] w-0.5 bg-white/70 z-10" title="有效舒展阈值"></div>
+                  <div class="absolute top-0 bottom-0 left-[25%] w-0.5 bg-white/70 z-10" title="有效舒展阈值"></div>
                   <div id="live-energy-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-75" style="width: 0%;"></div>
                 </div>
                 <div id="spark-emitter" class="absolute right-0 top-0 pointer-events-none"></div>
@@ -3309,6 +3346,7 @@
           <p id="ready-note-hint" class="text-xs text-amber-200/65 mt-2">구운 빵에 메모를 붙일 수 있어요. 나중에 빵집에서 수정할 수도 있어요.</p>
         </div>
         <button onclick="saveBreadToBakery()" class="btn-brass w-full sm:w-auto sm:px-12 py-4 rounded-2xl font-bold text-lg cursor-pointer">放进我的面包铺</button>
+        <button id="bb-demo-next-btn" onclick="bbDemoGoInvites()" class="hidden btn-wood mx-auto mt-3 w-full sm:w-auto sm:px-8 py-3 rounded-xl text-sm font-bold">🎟 下一步：模拟20小时并邀请朋友</button>
       </div>
     </section>
 
@@ -3397,8 +3435,12 @@
           <span class="duo-tag">WISH CARDS · ♡</span>
         </div>
         <div class="duo-panel rounded-3xl p-5 sm:p-7">
-          <h2 class="text-2xl sm:text-3xl font-black text-amber-100" id="duo-wish-heading">나의 카페 위시카드</h2>
+          <h2 class="text-2xl sm:text-3xl font-black text-amber-100" id="duo-wish-heading">나의 카페 위시카드</h2><span id="bb-wish-inbox-count" class="hidden bb-inline-badge" aria-label="收件箱"></span>
           <p class="text-sm text-amber-100/70 mt-2 mb-5" id="duo-wish-desc">가고 싶은 카페를 기록해 두어요.</p>
+          <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/30 px-3 py-2 bg-[#352218]">
+            <button type="button" onclick="bbEnablePush()" id="bb-push-wishes" class="text-xs text-amber-100 underline underline-offset-4 cursor-pointer">🔔 手机接收好友邀请通知</button>
+            <span id="bb-push-wishes-status" class="text-[11px] text-amber-100/70" aria-live="polite"></span>
+          </div>
           <!-- Invitations are a small optional notice, not a second homepage. -->
           <details id="duo-invite-details" class="hidden mb-4 rounded-xl border border-amber-300/30 bg-[#392418] text-amber-100">
             <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold" id="duo-invite-heading">💌 邀请消息</summary>
@@ -3427,8 +3469,34 @@
               <div id="duo-wish-list" class="grid grid-cols-1 gap-3"></div>
             </div>
           </div>
-          <div class="mt-6 border-t border-amber-300/15 pt-4 text-right">
-            <button id="duo-wish-demo-trigger" onclick="duoToggleDemoUnlock()" type="button" class="text-amber-200/60 underline underline-offset-4 text-xs cursor-pointer">🎟 课堂演示：邀请流程</button>
+          <section id="duo-chat-panel" class="mt-6 rounded-2xl p-4 sm:p-5 bg-[#2b1b13] border border-amber-300/35">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+              <h3 id="duo-chat-heading" class="font-bold text-lg text-amber-100">💬 两个人的小纸条</h3>
+              <button id="duo-chat-refresh" type="button" onclick="duoRefreshChat()" class="btn-wood px-3 py-2 text-xs rounded-lg">↻</button>
+            </div>
+            <p id="duo-chat-desc" class="text-xs text-amber-200/75 mb-3"></p>
+            <div id="duo-chat-thread" class="rounded-xl bg-[#1c130e] border border-amber-200/15 p-3 max-h-52 overflow-y-auto" aria-live="polite"></div>
+            <div id="duo-chat-actions" class="flex flex-wrap gap-2 mt-3"></div>
+            <p id="duo-chat-hint" class="text-xs text-amber-300/70 mt-2"></p>
+          </section>
+           <div id="bb-classroom-invite" class="hidden mt-6 rounded-2xl border border-amber-300/45 bg-[#291a13] p-4 sm:p-5 text-amber-100">
+             <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-lg">🎟 20小时邀请函 · 双人真实测试</h3><span class="text-[10px] font-bold rounded-lg px-2 py-1 bg-[#775332]">DEMO · 不计正式记录</span></div>
+             <p class="text-xs text-amber-200/80 mt-2">你和朋友分别用自己的账号打开 APP。模拟学习时间不会写入真实学习表；测试邀请会通过 Supabase 发送到对方账号。</p>
+             <div id="bb-teacher-caption" class="hidden rounded-lg mb-3 p-3 bg-[#51381e] text-xs text-amber-200">🎓 正式版真实记录（只读）。8秒学习、10秒摄像头烘焙可体验；课堂邀请不会修改正式记录。</div>
+             <button id="bb-teacher-switch" type="button" onclick="bbTeacherSwitchSide()" class="hidden btn-wood mb-3 rounded-xl px-3 py-2 text-xs">⇄ 切换到朋友视角，查看收到的邀请</button>
+             <div id="bb-demo-progress" class="text-sm mt-3 rounded-xl p-3 bg-[#3e291c]">正在读取两个账号的演示进度…</div>
+             <div class="flex flex-wrap gap-2 mt-3">
+               <button type="button" onclick="bbDemoSimulate20()" class="btn-brass rounded-xl px-3 py-2.5 text-xs font-bold">✓ 模拟我本周已学20小时</button>
+               <button type="button" onclick="bbDemoLoad(true)" class="btn-wood rounded-xl px-3 py-2.5 text-xs">↻ 收取测试邀请</button>
+             </div>
+             <div class="mt-4"><label class="text-xs font-bold block mb-1.5" for="bb-demo-cafe">选一张自己的咖啡心愿卡</label><select id="bb-demo-cafe" class="w-full bg-[#fff0d7] text-[#3a281b] rounded-xl p-2.5 text-sm"></select>
+               <button type="button" onclick="bbDemoSendInvite()" class="btn-brass mt-2 w-full rounded-xl py-3 font-bold text-sm">💌 发送真正的测试邀请给朋友</button>
+             </div>
+             <p id="bb-demo-inbox-hint" class="text-xs text-amber-200/80 mt-3" aria-live="polite">朋友的 APP 打开或重新进入时会显示邀请。已授权通知的设备也会尝试推送。</p>
+             <div id="bb-demo-inbox" class="space-y-2 mt-3"></div>
+           </div>
+           <div class="mt-6 border-t border-amber-300/15 pt-4 text-right">
+             <button id="duo-wish-demo-trigger" onclick="duoToggleDemoUnlock()" type="button" class="hidden text-amber-200/60 underline underline-offset-4 text-xs cursor-pointer">🎟 课堂演示：邀请流程</button>
           </div>
           <div id="duo-preview-panel" style="display:none" class="mt-4 rounded-2xl p-4 sm:p-5 bg-[#241810] border border-dashed border-amber-400/35" aria-live="polite"></div>
         </div>
@@ -3481,9 +3549,34 @@ window.BREAD_BREAK_SUPABASE = {
     Object.assign(UI_TRANSLATIONS, {"挑一款今天想烤的面包吧！":{"en":"Pick a bread for today!","ko":"오늘 구울 빵을 골라 봐요!"},"面团正在醒来":{"en":"The dough is waking up","ko":"반죽이 깨어나는 중"},"暖暖的烤箱亮起来啦，面团正慢慢变蓬松。":{"en":"The oven glows warm as the dough slowly rises.","ko":"오븐이 따뜻하게 빛나고 반죽이 천천히 부풀어요."},"蓬松进行中":{"en":"Getting fluffy","ko":"몽글몽글 부푸는 중"},"面团鼓起来啦，香气正在一点点飘出来。":{"en":"The dough is rising and the bakery smells amazing.","ko":"반죽이 부풀고 고소한 향이 퍼져요."},"马上就要出炉啦":{"en":"Almost out of the oven","ko":"곧 빵이 나와요"},"表面渐渐烤成金黄色，热腾腾的面包马上就好！":{"en":"The crust turns golden. Fresh bread coming up!","ko":"겉이 노릇해지고 있어요. 갓 구운 빵이 곧 완성돼요!"},"🔥 烤箱暖起来啦！":{"en":"🔥 The oven is heating up!","ko":"🔥 오븐이 따뜻해지고 있어요!"},"⏸ 烤箱正等你加点火候～":{"en":"⏸ The oven is waiting for a little more heat~","ko":"⏸ 오븐에 열을 더해 주세요~"},"⏸ 按住按钮，给烤箱加点火候":{"en":"⏸ Hold to warm the oven","ko":"⏸ 꾹 눌러 오븐을 따뜻하게 해요"},"叮！烤箱正在等你～":{"en":"Ding! The oven is waiting~","ko":"띵! 오븐이 기다리고 있어요~"}});
 
     // Complete Korean/English labels for login, tiny hints, Wake Break and toast messages.
-    Object.assign(UI_TRANSLATIONS, {"使用 Google 账号登录 · Google로 로그인": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式 / 이메일 로그인 (备用)": {"en": "Other sign-in methods · Email", "ko": "다른 로그인 방법 · 이메일 로그인"}, "重新检查授权 / 권한 다시 확인": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号 / 로그아웃": {"en": "Sign out", "ko": "로그아웃"}, "Supabase JavaScript SDK 未加载，请检查网络连接。": {"en": "Unable to load Supabase. Check your connection.", "ko": "Supabase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."}, "Wake Break · 每学习60分钟提醒舒展身体；由你决定休息或继续学习": {"en": "Wake Break · A small break at least once every 60 minutes", "ko": "Wake Break · 최대 60분마다 잠깐 쉬어요"}, "🎬 演示途中醒身提醒（8秒 + 8秒，不累计学习）": {"en": "🎬 Preview Wake Break (8s + 8s · not counted)", "ko": "🎬 Wake Break 시연 (8초 + 8초 · 시간 미반영)"}, "叮咚！面包等着被烤熟啦！🥐": {"en": "Ding-dong! Your bread is waiting to be baked! 🥐", "ko": "띵동! 빵이 구워지길 기다리고 있어요! 🥐"}, "暂时跳过": {"en": "Maybe later", "ko": "나중에"}, "开始学习计时": {"en": "Start study timer", "ko": "공부 타이머 시작"}, "先开始学习计时": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "先开始计时": {"en": "Start the timer first", "ko": "먼저 타이머를 시작해요"}, "先开始学习计时，休息时再烤面包 🥐": {"en": "Start studying first. Bake during Wake Break 🥐", "ko": "먼저 공부를 시작해요. Wake Break 때 빵을 구울 수 있어요 🥐"}, "先完成学习计时，再在 Wake Break 烤面包 🥐": {"en": "Complete a study interval before baking during Wake Break 🥐", "ko": "공부 시간을 채운 뒤 Wake Break 때 빵을 구워요 🥐"}, "先把上一等级的 8 款都烤一次，就能解锁啦": {"en": "Bake all 8 breads in the previous level to unlock this one", "ko": "이전 레벨의 빵 8종을 모두 구우면 열려요"}, "正在请求摄像头权限...": {"en": "Requesting camera permission…", "ko": "카메라 사용 권한을 요청하고 있어요…"}, "摄像头已连接成功（实时动作能量感应）": {"en": "Camera connected · motion detected live", "ko": "카메라 연결 완료 · 실시간 움직임 인식 중"}, "摄像头没能打开": {"en": "Could not open the camera", "ko": "카메라를 열 수 없어요"}, "未连接（可使用演示模式）": {"en": "Not connected (demo available)", "ko": "연결되지 않았어요 (시연 모드 사용 가능)"}, "请站到画面中，露出肩膀和双臂": {"en": "Keep your shoulders and arms in view", "ko": "어깨와 팔이 화면에 보이도록 해 주세요"}, "已识别上半身 · 动一动身体就会点亮烤箱": {"en": "Body detected · movement lights the oven", "ko": "상반신이 보여요 · 움직이면 오븐이 켜져요"}, "检测到明显舒展动作，感应非常灵敏！": {"en": "Movement detected!", "ko": "움직임을 감지했어요!"}, "请先允许摄像头权限，或点击下方“演示模式”进入烘焙": {"en": "Allow camera access, or use the demo mode below", "ko": "카메라 사용을 허용하거나 아래 시연 모드를 선택해 주세요"}, "● 演示模式（长按模拟自由舒展）": {"en": "● Demo · hold to simulate movement", "ko": "● 시연 모드 · 길게 눌러 움직임 체험"}, "● 自由舒展体感识别中": {"en": "● Motion detection active", "ko": "● 움직임 인식 중"}, "已跳过当前 10 秒阶段": {"en": "Skipped this 10-second stage", "ko": "현재 10초 단계를 건너뛰었어요"}, "高温焦化上色，热气正在升腾...": {"en": "The crust is turning golden…", "ko": "겉면이 노릇해지고 있어요…"}, "面团正在大幅度膨胀鼓起！": {"en": "The dough is rising and getting fluffy!", "ko": "반죽이 몽글몽글 부풀고 있어요!"}, "已从展示柜移出该条记录": {"en": "Removed from your bakery", "ko": "빵집 진열대에서 기록을 꺼냈어요"}, "尚未连接 Supabase，请先检查网络与连接配置。": {"en": "Not connected to Supabase. Check configuration and network.", "ko": "Supabase에 연결되지 않았어요. 설정과 인터넷 연결을 확인해 주세요."}, "Google 登录失败：": {"en": "Google sign-in failed: ", "ko": "Google 로그인에 실패했어요: "}, "。请确认 Supabase 中已启用 Google Provider，并已填写 Google Cloud OAuth Client ID / Secret。": {"en": ". Verify the Google provider and OAuth settings in Supabase.", "ko": " Supabase의 Google 로그인 및 OAuth 설정을 확인해 주세요."}, "登录邮件已发送！请点击邮件里的登录链接；如果邮件包含验证码，也可在下方输入。": {"en": "Sign-in email sent! Open the link or enter the code below.", "ko": "로그인 메일을 보냈어요! 메일의 링크를 누르거나 아래에 인증 코드를 입력해 주세요."}, "登录失败：": {"en": "Sign-in failed: ", "ko": "로그인에 실패했어요: "}, "验证成功，正在加载私人面包房…": {"en": "Verified! Loading your bakery…", "ko": "인증 완료! 우리 둘만의 빵집을 불러오는 중이에요…"}, "验证码未通过：": {"en": "Code verification failed: ", "ko": "인증 코드가 맞지 않아요: "}, "登录你的专属账号，即可同步心愿卡和邀请。": {"en": "Sign in to sync your wish cards and invitations.", "ko": "로그인하면 위시카드와 초대장을 동기화할 수 있어요."}, "请用你的邮箱登录。只有两位指定成员可以访问私人数据。": {"en": "Sign in. Only the two approved members can access private data.", "ko": "로그인해 주세요. 등록된 두 사람만 개인 기록을 볼 수 있어요."}, "账号已登录，但尚未完成双人成员授权。请在 Supabase SQL Editor 运行 authorize_two_users.sql，然后点击「重新检查授权」。": {"en": "Signed in, but both members must be authorized in Supabase. Run authorize_two_users.sql and check again.", "ko": "로그인은 되었지만 두 사람의 접근 권한 설정이 아직 끝나지 않았어요. Supabase에서 authorize_two_users.sql을 실행한 뒤 권한을 다시 확인해 주세요."}, "加载账号权限失败：": {"en": "Unable to load permissions: ", "ko": "계정 권한을 불러오지 못했어요: "}, "正在连接双人面包房…": {"en": "Connecting to your private bakery…", "ko": "우리 둘만의 빵집에 연결하는 중이에요…"}, "连接失败：": {"en": "Connection failed: ", "ko": "연결에 실패했어요: "}, "提示信息": {"en": "Notification", "ko": "알림"}, "💌 邀请消息": {"en": "💌 Invitations", "ko": "💌 초대 알림"}, "🎟 课堂演示：邀请流程": {"en": "🎟 Classroom preview: invitation", "ko": "🎟 수업 시연: 초대 과정"}, "本周两个人的学习进度": {"en": "This week’s study progress", "ko": "이번 주 두 사람의 공부 시간"}, "先타이머 시작": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "使用 Google 账号登录": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式": {"en": "Other sign-in methods", "ko": "다른 로그인 방법"}, "重新检查授权": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号": {"en": "Sign out", "ko": "로그아웃"}, "备用": {"en": "Backup", "ko": "대체"}, "未加载": {"en": "Not loaded", "ko": "불러오지 못했어요"}, "请选择": {"en": "Please select", "ko": "선택해 주세요"}});
+    Object.assign(UI_TRANSLATIONS, {"使用 Google 账号登录 · Google로 로그인": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式 / 이메일 로그인 (备用)": {"en": "Other sign-in methods · Email", "ko": "다른 로그인 방법 · 이메일 로그인"}, "重新检查授权 / 권한 다시 확인": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号 / 로그아웃": {"en": "Sign out", "ko": "로그아웃"}, "Supabase JavaScript SDK 未加载，请检查网络连接。": {"en": "Unable to load Supabase. Check your connection.", "ko": "Supabase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."}, "Wake Break · 每40分钟提醒站起来舒展身体": {"en": "Wake Break · A small break at least once every 60 minutes", "ko": "Wake Break · 최대 60분마다 잠깐 쉬어요"}, "🎬 演示：8秒学习＋10秒动作烘焙（不计正式记录）": {"en": "🎬 Preview Wake Break (8s + 8s · not counted)", "ko": "🎬 Wake Break 시연 (8초 + 8초 · 시간 미반영)"}, "叮咚！面包等着被烤熟啦！🥐": {"en": "Ding-dong! Your bread is waiting to be baked! 🥐", "ko": "띵동! 빵이 구워지길 기다리고 있어요! 🥐"}, "暂时跳过": {"en": "Maybe later", "ko": "나중에"}, "开始学习计时": {"en": "Start study timer", "ko": "공부 타이머 시작"}, "先开始学习计时": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "先开始计时": {"en": "Start the timer first", "ko": "먼저 타이머를 시작해요"}, "先开始学习计时，休息时再烤面包 🥐": {"en": "Start studying first. Bake during Wake Break 🥐", "ko": "먼저 공부를 시작해요. Wake Break 때 빵을 구울 수 있어요 🥐"}, "先完成学习计时，再在 Wake Break 烤面包 🥐": {"en": "Complete a study interval before baking during Wake Break 🥐", "ko": "공부 시간을 채운 뒤 Wake Break 때 빵을 구워요 🥐"}, "先把上一等级的 8 款都烤一次，就能解锁啦": {"en": "Bake all 8 breads in the previous level to unlock this one", "ko": "이전 레벨의 빵 8종을 모두 구우면 열려요"}, "正在请求摄像头权限...": {"en": "Requesting camera permission…", "ko": "카메라 사용 권한을 요청하고 있어요…"}, "摄像头已连接成功（实时动作能量感应）": {"en": "Camera connected · motion detected live", "ko": "카메라 연결 완료 · 실시간 움직임 인식 중"}, "摄像头没能打开": {"en": "Could not open the camera", "ko": "카메라를 열 수 없어요"}, "未连接（可使用演示模式）": {"en": "Not connected (demo available)", "ko": "연결되지 않았어요 (시연 모드 사용 가능)"}, "请站到画面中，露出肩膀和双臂": {"en": "Keep your shoulders and arms in view", "ko": "어깨와 팔이 화면에 보이도록 해 주세요"}, "已识别上半身 · 动一动身体就会点亮烤箱": {"en": "Body detected · movement lights the oven", "ko": "상반신이 보여요 · 움직이면 오븐이 켜져요"}, "检测到明显舒展动作，感应非常灵敏！": {"en": "Movement detected!", "ko": "움직임을 감지했어요!"}, "请先允许摄像头权限，或点击下方“演示模式”进入烘焙": {"en": "Allow camera access, or use the demo mode below", "ko": "카메라 사용을 허용하거나 아래 시연 모드를 선택해 주세요"}, "● 演示模式（长按模拟自由舒展）": {"en": "● Demo · hold to simulate movement", "ko": "● 시연 모드 · 길게 눌러 움직임 체험"}, "● 自由舒展体感识别中": {"en": "● Motion detection active", "ko": "● 움직임 인식 중"}, "已跳过当前 10 秒阶段": {"en": "Skipped this 10-second stage", "ko": "현재 10초 단계를 건너뛰었어요"}, "高温焦化上色，热气正在升腾...": {"en": "The crust is turning golden…", "ko": "겉면이 노릇해지고 있어요…"}, "面团正在大幅度膨胀鼓起！": {"en": "The dough is rising and getting fluffy!", "ko": "반죽이 몽글몽글 부풀고 있어요!"}, "已从展示柜移出该条记录": {"en": "Removed from your bakery", "ko": "빵집 진열대에서 기록을 꺼냈어요"}, "尚未连接 Supabase，请先检查网络与连接配置。": {"en": "Not connected to Supabase. Check configuration and network.", "ko": "Supabase에 연결되지 않았어요. 설정과 인터넷 연결을 확인해 주세요."}, "Google 登录失败：": {"en": "Google sign-in failed: ", "ko": "Google 로그인에 실패했어요: "}, "。请确认 Supabase 中已启用 Google Provider，并已填写 Google Cloud OAuth Client ID / Secret。": {"en": ". Verify the Google provider and OAuth settings in Supabase.", "ko": " Supabase의 Google 로그인 및 OAuth 설정을 확인해 주세요."}, "登录邮件已发送！请点击邮件里的登录链接；如果邮件包含验证码，也可在下方输入。": {"en": "Sign-in email sent! Open the link or enter the code below.", "ko": "로그인 메일을 보냈어요! 메일의 링크를 누르거나 아래에 인증 코드를 입력해 주세요."}, "登录失败：": {"en": "Sign-in failed: ", "ko": "로그인에 실패했어요: "}, "验证成功，正在加载私人面包房…": {"en": "Verified! Loading your bakery…", "ko": "인증 완료! 우리 둘만의 빵집을 불러오는 중이에요…"}, "验证码未通过：": {"en": "Code verification failed: ", "ko": "인증 코드가 맞지 않아요: "}, "登录你的专属账号，即可同步心愿卡和邀请。": {"en": "Sign in to sync your wish cards and invitations.", "ko": "로그인하면 위시카드와 초대장을 동기화할 수 있어요."}, "请用你的邮箱登录。只有两位指定成员可以访问私人数据。": {"en": "Sign in. Only the two approved members can access private data.", "ko": "로그인해 주세요. 등록된 두 사람만 개인 기록을 볼 수 있어요."}, "账号已登录，但尚未完成双人成员授权。请在 Supabase SQL Editor 运行 authorize_two_users.sql，然后点击「重新检查授权」。": {"en": "Signed in, but both members must be authorized in Supabase. Run authorize_two_users.sql and check again.", "ko": "로그인은 되었지만 두 사람의 접근 권한 설정이 아직 끝나지 않았어요. Supabase에서 authorize_two_users.sql을 실행한 뒤 권한을 다시 확인해 주세요."}, "加载账号权限失败：": {"en": "Unable to load permissions: ", "ko": "계정 권한을 불러오지 못했어요: "}, "正在连接双人面包房…": {"en": "Connecting to your private bakery…", "ko": "우리 둘만의 빵집에 연결하는 중이에요…"}, "连接失败：": {"en": "Connection failed: ", "ko": "연결에 실패했어요: "}, "提示信息": {"en": "Notification", "ko": "알림"}, "💌 邀请消息": {"en": "💌 Invitations", "ko": "💌 초대 알림"}, "🎟 课堂演示：邀请流程": {"en": "🎟 Classroom preview: invitation", "ko": "🎟 수업 시연: 초대 과정"}, "本周两个人的学习进度": {"en": "This week’s study progress", "ko": "이번 주 두 사람의 공부 시간"}, "先타이머 시작": {"en": "Start a study timer first", "ko": "먼저 공부 타이머를 시작해요"}, "使用 Google 账号登录": {"en": "Sign in with Google", "ko": "Google 계정으로 로그인"}, "其他登录方式": {"en": "Other sign-in methods", "ko": "다른 로그인 방법"}, "重新检查授权": {"en": "Check access again", "ko": "권한 다시 확인"}, "退出当前账号": {"en": "Sign out", "ko": "로그아웃"}, "备用": {"en": "Backup", "ko": "대체"}, "未加载": {"en": "Not loaded", "ko": "불러오지 못했어요"}, "请选择": {"en": "Please select", "ko": "선택해 주세요"}});
+    /* Added full Korean/English coverage for timer, save, reminder, demo and audio feedback. */
+    Object.assign(UI_TRANSLATIONS, {"Wake Break · 学习中最长60分钟提醒一次":{"en":"Wake Break · movement reminder at most every 60 minutes","ko":"Wake Break · 공부 중 최대 60분마다 휴식 알림"},"iPhone 请从主屏幕图标打开；静音模式可能阻止网页音效。":{"en":"On iPhone, open from the Home Screen. Silent mode may mute web audio.","ko":"iPhone에서는 홈 화면 아이콘으로 실행하세요. 무음 모드에서는 웹 소리가 들리지 않을 수 있어요."},"■ 结束并保存已学时间":{"en":"■ Finish & Save Study Time","ko":"■ 종료하고 공부 시간 저장"},"● 未开始":{"en":"● Not started","ko":"● 시작 전"},"♾️ 自由计时":{"en":"♾️ Open Timer","ko":"♾️ 자유 타이머"},"使用":{"en":"Apply","ko":"적용"},"咖啡厅心愿卡":{"en":"Café Wish Cards","ko":"카페 위시카드"},"学习时间同步：等待开始":{"en":"Study sync: waiting to start","ko":"공부 시간 동기화: 시작 대기 중"},"我":{"en":"Me","ko":"나"},"收藏想去的店 · 约好下次一起去":{"en":"Save cafés to visit together","ko":"같이 가고 싶은 카페를 모아 두어요"},"朋友":{"en":"Friend","ko":"친구"},"自定分钟":{"en":"Custom minutes","ko":"직접 시간 설정"},"自由计时从 00:00 开始，每40分钟提醒一次；可暂停并结束保存。":{"en":"Open timer starts at 00:00 and reminds you every 30 minutes. Pause or save when finished.","ko":"자유 타이머는 00:00부터 시작해 30분마다 알려 드려요. 일시정지하거나 종료 후 저장할 수 있어요."},"＋ 补记漏掉的学习时间":{"en":"＋ Recover missing study minutes","ko":"＋ 누락된 공부 시간 보충 기록"},"🔊 测试叮声":{"en":"🔊 Test finish chime","ko":"🔊 완료 알림 소리 테스트"},"🔊 测试烤箱声":{"en":"🔊 Test oven sound","ko":"🔊 오븐 소리 테스트"},"🔊 烘焙音效：开":{"en":"🔊 Baking sound: On","ko":"🔊 오븐 효과음: 켜짐"},"🔇 烘焙音效：关":{"en":"🔇 Baking sound: Off","ko":"🔇 오븐 효과음: 꺼짐"},"🔎 查看预约状态":{"en":"🔎 Check scheduled notification","ko":"🔎 알림 예약 상태 확인"},"🔔 测试手机通知":{"en":"🔔 Test phone notification","ko":"🔔 휴대폰 알림 테스트"},"Wake Break · 每40分钟提醒站起来舒展身体":{"en":"Wake Break · take a stretch break at least every 60 minutes","ko":"Wake Break · 최대 60분마다 잠깐 멈추고 몸을 풀어 주세요"},"🎬 演示：8秒学习＋10秒动作烘焙（不计正式记录）":{"en":"🎬 Demo: break reminder (8s + 8s, not counted)","ko":"🎬 시연: 휴식 알림 (8초 + 8초, 공부 시간 미반영)"},"学习时间同步：":{"en":"Study sync: ","ko":"공부 시간 동기화: "},"正在请求摄像头权限...":{"en":"Requesting camera permission…","ko":"카메라 권한 요청 중…"},"摄像头已连接成功（实时动作能量感应）":{"en":"Camera connected (live motion sensing)","ko":"카메라 연결됨 (실시간 움직임 감지)"},"已识别上半身 · 动一动身体就会点亮烤箱":{"en":"Upper body found · move to light the oven","ko":"상반신 인식 완료 · 움직이면 오븐에 불이 켜져요"},"检测到明显舒展动作，感应非常灵敏！":{"en":"Movement detected!","ko":"스트레칭 움직임이 감지됐어요!"},"● 演示模式（长按模拟自由舒展）":{"en":"● Demo mode (press and hold to move)","ko":"● 시연 모드 (길게 눌러 움직임 재현)"},"● 自由舒展体感识别中":{"en":"● Tracking free movement","ko":"● 자유로운 몸 움직임 인식 중"},"已跳过当前演示阶段":{"en":"Skipped current demo stage","ko":"현재 시연 단계를 건너뛰었어요"},"🔥 烤箱暖起来啦！":{"en":"🔥 The oven is heating up!","ko":"🔥 오븐이 따뜻해지고 있어요!"},"高温焦化上色，热气正在升腾...":{"en":"Golden crust forming as the oven warms…","ko":"빵 껍질이 노릇해지고 김이 올라와요…"},"面团正在大幅度膨胀鼓起！":{"en":"The dough is rising!","ko":"반죽이 크게 부풀고 있어요!"},"⏸ 按住按钮，给烤箱加点火候":{"en":"⏸ Hold the button to heat the oven","ko":"⏸ 버튼을 누르고 있으면 오븐에 열이 더해져요"},"⏸ 烤箱正等你加点火候～":{"en":"⏸ The oven is waiting for movement","ko":"⏸ 몸을 움직이면 오븐이 다시 켜져요"},"叮！烤箱正在等你～":{"en":"Ding! The oven is waiting for you","ko":"띵! 오븐이 기다리고 있어요"},"实木玻璃展示柜还是空的。完成一次学习后，休息时就能烤出第一只面包。":{"en":"Your bakery shelf is empty. Complete a study session and bake your first bread during a break.","ko":"아직 진열장에 빵이 없어요. 공부를 마치고 쉬는 시간에 첫 빵을 구워 보세요."},"先开始计时":{"en":"Start studying first","ko":"먼저 타이머 시작"},"出炉时间":{"en":"Baked at","ko":"완성 시각"},"自由舒展时长":{"en":"Movement time","ko":"스트레칭 시간"},"移出展示柜":{"en":"Remove from shelf","ko":"진열장에서 빼기"},"关闭":{"en":"Close","ko":"닫기"},"已从展示柜移出该条记录":{"en":"Removed from bakery shelf","ko":"진열장에서 삭제했어요"},"全系面包图鉴":{"en":"All Bread Types","ko":"전체 빵 도감"},"每次完成 30 秒身体舒展并出炉后，即可永久解锁对应面包":{"en":"Bake for 30 seconds to unlock the bread permanently.","ko":"30초 동안 몸을 움직여 빵을 완성하면 해당 빵이 영구적으로 해제돼요."},"尚未烘焙解锁":{"en":"Not unlocked yet","ko":"아직 굽기 전"},"已解锁":{"en":"Unlocked","ko":"해제 완료"},"未解锁":{"en":"Locked","ko":"잠김"},"完成休息与舒展记录":{"en":"Movement Break History","ko":"휴식 및 스트레칭 기록"},"每一次离开椅背的 30 秒，都是对腰背的温柔照顾":{"en":"Every 30-second break helps you move away from the chair.","ko":"의자에서 잠깐 일어난 30초가 몸을 위한 작은 휴식이에요."},"暂无记录":{"en":"No records yet","ko":"아직 기록이 없어요"},"夜间模式":{"en":"Night theme","ko":"야간 모드"},"白天模式":{"en":"Day theme","ko":"주간 모드"},"护眼模式":{"en":"Eye comfort theme","ko":"눈 보호 모드"},"正在播放2秒烤箱声音，请检查媒体音量和静音模式。":{"en":"Playing oven sound for two seconds. Check media volume and silent mode.","ko":"오븐 소리를 2초 동안 재생해요. 미디어 음량과 무음 모드를 확인하세요."},"烤箱音效已准备；身体活动时会更明显。":{"en":"Oven audio is ready. You will hear it more clearly while moving.","ko":"오븐 소리가 준비됐어요. 몸을 움직이면 더 크게 들려요."},"手机暂时阻止音效：点「测试叮声」，并检查静音开关和媒体音量。":{"en":"Audio was blocked. Tap Test Chime and check silent mode and media volume.","ko":"휴대폰에서 오디오가 차단됐어요. 완료 소리 테스트를 누르고 무음 모드와 미디어 음량을 확인하세요."},"音效未启动，请检查手机声音设置。":{"en":"Could not start sound. Check your phone sound settings.","ko":"소리를 시작하지 못했어요. 휴대폰 소리 설정을 확인하세요."},"出炉叮声被系统限制；请检查静音模式或尝试测试叮声。":{"en":"The finish chime was blocked. Check silent mode and try the test.","ko":"완료 알림 소리가 차단됐어요. 무음 모드를 확인하고 테스트해 보세요."},"烘焙音效已关闭，请先打开「烘焙音效：开」。":{"en":"Baking sound is off. Enable it first.","ko":"오븐 효과음이 꺼져 있어요. 먼저 켜 주세요."},"已发送「叮」播放指令。若听不到，请关闭 iPhone 静音并调高媒体音量。":{"en":"Played the test chime. If you hear nothing, turn off silent mode and raise media volume.","ko":"알림 소리 재생을 요청했어요. 들리지 않으면 iPhone 무음 모드를 끄고 미디어 음량을 높여 주세요."},"iPhone 阻止音效播放，请从主屏幕打开并检查静音模式。":{"en":"iPhone blocked the sound. Open from the Home Screen and check silent mode.","ko":"iPhone에서 소리가 차단됐어요. 홈 화면에서 앱을 열고 무음 모드를 확인하세요."},"已尝试播放测试声音。":{"en":"Test sound requested.","ko":"테스트 소리 재생을 요청했어요."},"请先暂停或结束当前学习":{"en":"Pause or finish your current study session first.","ko":"현재 공부를 먼저 일시정지하거나 종료하세요."},"请先暂停或结束当前计时":{"en":"Pause or finish the running timer first.","ko":"진행 중인 타이머를 먼저 일시정지하거나 종료하세요."},"请先点击「结束并保存已学时间」后再开始课堂演示，避免丢失真实学习时间":{"en":"Finish & Save Study Time before starting the demo to avoid losing real minutes.","ko":"실제 공부 시간이 사라지지 않도록 시연 전에 「종료하고 공부 시간 저장」을 먼저 눌러 주세요."},"🎬 测试已开启。点击开始计时：8秒后烘焙；不计真实学习时间。":{"en":"🎬 Demo on. Start the timer; bake after 8 seconds. Real study time is unaffected.","ko":"🎬 시연 시작. 타이머를 누르면 8초 뒤 굽기가 시작돼요. 실제 공부 시간은 늘어나지 않아요."},"已退出测试模式。真实学习时间与收藏保持不变。":{"en":"Demo exited. Real study time and collection are unchanged.","ko":"시연 모드를 종료했어요. 실제 공부 시간과 빵 수집 기록은 그대로예요."},"● 测试模式已开启：8秒计时、10秒动作烘焙，不计正式数据":{"en":"● Demo on: 8s study + 10s baking; no real data counted","ko":"● 시연 모드: 공부 8초 + 동작 굽기 8초 · 실제 기록 미반영"},"○ 正常模式：标准计时与30秒烘焙":{"en":"○ Normal mode: standard timer + 30s baking","ko":"○ 일반 모드: 정상 타이머 + 30초 굽기"},"我 · 模拟":{"en":"Me · simulated","ko":"나 · 시뮬레이션"},"朋友 · 模拟":{"en":"Friend · simulated","ko":"친구 · 시뮬레이션"},"请先在上方新建自己的咖啡心愿卡":{"en":"Create your own café wish card above first","ko":"먼저 위에서 카페 위시카드를 만들어 주세요"},"✓ 已接受":{"en":"✓ Accepted","ko":"✓ 수락됨"},"稍后再说":{"en":"Later","ko":"나중에"},"⌛ 等待回复":{"en":"⌛ Awaiting reply","ko":"⌛ 답장 대기 중"},"收到朋友的测试邀请":{"en":"Received a demo invite","ko":"친구의 시연 초대장을 받았어요"},"我发出的测试邀请":{"en":"My sent demo invite","ko":"내가 보낸 시연 초대장"},"· ☕ 双方模拟20h，Dating Break 解锁":{"en":"· ☕ Both simulated 20h: Dating Break unlocked","ko":"· ☕ 둘 다 20시간 시뮬레이션 완료 · Dating Break 열림"},"· 🔒 等双方模拟20h":{"en":"· 🔒 Waiting for both 20h simulations","ko":"· 🔒 두 사람의 20시간 달성 대기"},"接受邀请":{"en":"Accept invitation","ko":"초대 수락"},"暂无测试邀请。两个人使用各自账号即可跨手机收发。":{"en":"No demo invitations yet. Sign in with each account to send between phones.","ko":"아직 시연 초대장이 없어요. 각자 계정으로 로그인하면 휴대폰 간에 주고받을 수 있어요."},"测试邀请与进度已同步":{"en":"Demo invitation and progress synced","ko":"시연 초대장과 진행률을 동기화했어요"},"请先用你自己的账号登录":{"en":"Sign in with your own account first","ko":"먼저 본인 계정으로 로그인하세요"},"🎟 你的测试进度设为20h。正式累计未改变。":{"en":"🎟 Demo progress set to 20h. Real history unchanged.","ko":"🎟 시연 기록을 20시간으로 설정했어요. 실제 공부 기록은 그대로예요."},"请先登录你的账号":{"en":"Sign in first","ko":"먼저 로그인해 주세요"},"请先点击「模拟我本周已学20小时」":{"en":"First select Simulate My 20h","ko":"먼저 「이번 주 20시간 달성 시뮬레이션」을 눌러 주세요"},"请先添加自己的咖啡心愿卡，并确认朋友已授权登录":{"en":"Add a café wish card and confirm your friend has access","ko":"내 카페 위시카드를 추가하고 친구의 계정 연결을 확인해 주세요"},"💌 测试邀请已发送到朋友的账号！":{"en":"💌 Demo invitation sent to your friend’s account!","ko":"💌 친구 계정으로 시연 초대장을 보냈어요!"},"邀请已入库；手机推送未确认，朋友打开APP仍可收到。":{"en":"Saved in inbox. Phone push unconfirmed; your friend can see it in the app.","ko":"초대장이 저장됐어요. 푸시 알림은 미확인 상태지만 친구가 앱에서 확인할 수 있어요."},"💌 好了！已向朋友的设备发出系统推送；APP里也能收到。":{"en":"💌 Sent a system push to your friend and added it to their inbox.","ko":"💌 친구 기기에 푸시 알림을 요청했고 앱 받은 편지함에도 저장했어요."},"💌 已发送到朋友APP；若对方未开启通知，请让她打开APP查看。":{"en":"💌 Saved in your friend’s app. Ask them to open it if notifications are off.","ko":"💌 친구 앱으로 초대장을 보냈어요. 알림을 껐다면 앱을 열어 확인해 주세요."},"已真正回复朋友的测试邀请 ✓":{"en":"Replied to the demo invitation ✓","ko":"친구의 시연 초대장에 답장을 보냈어요 ✓"},"已回复「稍后再说」":{"en":"Replied “Later”","ko":"「나중에」로 답장했어요"},"完成时自动累计；自由计时可结束保存":{"en":"Minutes are saved automatically; free timers can be saved when finished","ko":"완료하면 자동 누적 · 자유 타이머는 종료 시 저장 가능"},"正在连接双人面包房…":{"en":"Connecting your private bakery…","ko":"우리 둘만의 빵집에 연결 중…"},"请用你的邮箱登录。只有两位指定成员可以访问私人数据。":{"en":"Sign in with your email. Only two selected members can access the private data.","ko":"이메일로 로그인해 주세요. 지정된 두 사람만 비공개 데이터를 볼 수 있어요."},"登录你的专属账号，即可同步心愿卡和邀请。":{"en":"Sign in to sync wish cards and invitations.","ko":"내 계정으로 로그인하면 위시카드와 초대장이 동기화돼요."},"学习不足一分钟，尚不累计":{"en":"Less than one minute studied; not counted yet.","ko":"공부 시간이 1분 미만이라 아직 기록되지 않아요."},"演示不计入学习记录":{"en":"Demo time is not added to real study time.","ko":"시연 시간은 실제 공부 기록에 더하지 않아요."},"已补记，请刷新双人进度确认":{"en":"Recovered. Refresh the duo progress to check.","ko":"누락 시간을 보충했어요. 두 사람의 공부 기록을 새로고침해 확인하세요."},"保存失败，请检查账号和网络":{"en":"Save failed. Check account and connection.","ko":"저장에 실패했어요. 계정과 인터넷 연결을 확인하세요."},"请输入 1 至 1440 分钟":{"en":"Enter 1–1440 minutes.","ko":"1~1440분 사이의 시간을 입력하세요."},"请输入 1 至 240 的整数分钟":{"en":"Enter a whole number from 1 to 240 minutes.","ko":"1~240 사이의 정수 분을 입력하세요."},"学习时间已保存并累计":{"en":"Study time saved and added.","ko":"공부 시간이 저장되고 누적됐어요."},"学习分钟正在同步，网络恢复后会继续重试":{"en":"Minutes syncing; retry will continue when online.","ko":"공부 시간이 동기화 중이에요. 인터넷 연결이 돌아오면 다시 시도해요."},"无法连接到 Supabase":{"en":"Could not connect to Supabase","ko":"Supabase에 연결할 수 없어요"},"自动累计未同步：请查看计时页红色提示（含错误编号）":{"en":"Auto-save failed. Check the red message on the timer screen for the error code.","ko":"자동 누적 저장에 실패했어요. 타이머 화면의 빨간 오류 메시지와 코드를 확인하세요."},"请勿重复补记":{"en":"Do not enter the same minutes again","ko":"같은 공부 시간을 중복 입력하지 마세요"},"结束保存":{"en":"Finish & save","ko":"종료 및 저장"},"分钟已写入学习记录":{"en":"minutes added to study history","ko":"분이 공부 기록에 저장됐어요"},"每学满1分钟自动写入":{"en":"saved after each full minute","ko":"1분마다 자동으로 기록돼요"},"分钟；":{"en":"min; ","ko":"분 · "},"分钟，正在同步到云端…":{"en":"minutes; syncing to cloud…","ko":"분 · 클라우드에 동기화 중…"},"已学":{"en":"Studied","ko":"공부한 시간"},"已保存":{"en":"Saved","ko":"저장됨"},"✓ ":{"en":"✓ ","ko":"✓ "},"✕ 云端保存失败":{"en":"✕ Cloud save failed","ko":"✕ 클라우드 저장 실패"},"请选择":{"en":"Please select","ko":"선택해 주세요"},"请先":{"en":"Please first ","ko":"먼저 "},"确认你的账号确实有":{"en":"Confirm that your account really has","ko":"내 계정에 실제로 누락된 시간이"},"分钟已完成学习但没有记录？这会增加到你的累计时间。朋友的时间请由朋友登录自己的账号补记。":{"en":"minutes of completed study not recorded? This will add to your total. Your friend must recover their own minutes.","ko":"분 있고 기록되지 않았나요? 이 시간이 누적돼요. 친구의 공부 시간은 친구 본인이 로그인해 직접 보충해야 해요."},"只补记自己确实完成、且未出现在学习记录中的分钟数（1–240）。请先检查记录，避免重复。":{"en":"Only recover minutes you actually studied that are missing from the records (1–240). Check first to avoid duplicates.","ko":"실제로 공부했지만 기록되지 않은 시간만 보충하세요(1~240분). 중복 기록을 피하도록 먼저 확인하세요."},"切换计时会放弃当前未保存的学习分钟数。建议先点「结束并保存已学时间」。仍要切换吗？":{"en":"Changing the timer will discard unsaved minutes. Finish & Save first. Switch anyway?","ko":"타이머를 변경하면 저장하지 않은 공부 시간이 사라져요. 먼저 「종료하고 공부 시간 저장」을 누르는 것을 권장해요. 그래도 변경할까요?"},"已经学习的时间尚未保存。建议点击「结束并保存已学时间」。确定要放弃并重置吗？":{"en":"Some study minutes are unsaved. Finish & Save first. Discard and reset anyway?","ko":"아직 저장하지 않은 공부 시간이 있어요. 먼저 「종료하고 공부 시간 저장」을 누르는 것을 권장해요. 그래도 초기화할까요?"},"🎬 10秒烘焙完成！这是测试面包，不会保存到真实收藏。下一步可模拟20小时。":{"en":"🎬 10s baking finished! Demo bread is not saved. Next: simulate 20h.","ko":"🎬 10초 굽기 완료! 시연 빵은 실제 수집에 저장되지 않아요. 다음 단계에서 20시간을 시뮬레이션할 수 있어요."},"已从展示柜移出":{"en":"Removed from display","ko":"진열장에서 제거됨"},"■ ":{"en":"■ ","ko":"■ "},"分钟":{"en":"minutes","ko":"분"}," 秒":{"en":" sec","ko":"초"},"已烤过":{"en":"Baked before","ko":"구운 빵"},"收到朋友的测试邀请 · DEMO":{"en":"Received demo invitation · DEMO","ko":"친구의 시연 초대장 · DEMO"},"我发出的测试邀请 · DEMO":{"en":"Sent demo invitation · DEMO","ko":"내가 보낸 시연 초대장 · DEMO"},"💌 [演示邀请] 朋友邀请你去 ":{"en":"💌 [Demo invite] Your friend invited you to ","ko":"💌 [시연 초대] 친구가 함께 가자고 초대했어요: "}," · 点击查看并回复":{"en":" · Tap to view and reply","ko":" · 눌러서 확인하고 답장하기"},"测试数据连接失败：":{"en":"Demo connection failed: ","ko":"시연 데이터 연결 실패: "},"模拟20小时失败：":{"en":"Could not simulate 20h: ","ko":"20시간 시뮬레이션 실패: "},"邀请发送失败：":{"en":"Invitation failed: ","ko":"초대장 보내기 실패: "},"回复失败：":{"en":"Reply failed: ","ko":"답장 실패: "},"登录失败：":{"en":"Sign-in failed: ","ko":"로그인 실패: "},"Google 登录失败：":{"en":"Google login failed: ","ko":"Google 로그인 실패: "},"验证码未通过：":{"en":"Verification code failed: ","ko":"인증번호 확인 실패: "},"登录邮件已发送！请点击邮件里的登录链接；如果邮件包含验证码，也可在下方输入。":{"en":"Sign-in email sent! Follow the link or enter the code below.","ko":"로그인 이메일을 보냈어요. 링크를 누르거나 아래에 인증번호를 입력하세요."},"验证成功，正在加载私人面包房…":{"en":"Verified. Loading private bakery…","ko":"인증 성공! 우리 둘만의 빵집을 불러오는 중…"},"加载账号权限失败：":{"en":"Failed to load account permissions: ","ko":"계정 권한 불러오기 실패: "},"连接失败：":{"en":"Connection failed: ","ko":"연결 실패: "},"尚未连接 Supabase，请先检查网络与连接配置。":{"en":"Supabase not connected. Check network and connection settings.","ko":"Supabase에 연결되지 않았어요. 인터넷과 연결 설정을 확인하세요."},"账号已登录，但尚未完成双人成员授权。请在 Supabase SQL Editor 运行 authorize_two_users.sql，然后点击「重新检查授权」。":{"en":"Signed in but not approved as a duo member. Complete member authorization and retry.","ko":"로그인했지만 두 사람의 계정 권한이 승인되지 않았어요. 멤버 권한을 확인한 후 다시 시도하세요."},"系统通知未获允许，请点击「开启休息通知」。":{"en":"System notifications not enabled. Tap Enable Notifications.","ko":"시스템 알림이 꺼져 있어요. 「휴식 알림 켜기」를 눌러 주세요."},"手机还没有推送订阅，请点击「开启休息通知」。":{"en":"No push subscription. Tap Enable Notifications.","ko":"푸시 구독이 없어요. 「휴식 알림 켜기」를 눌러 주세요."},"系统通知预约失败":{"en":"Could not schedule notification","ko":"알림 예약 실패"},"正在检查你的设备和定时预约…":{"en":"Checking device and scheduled reminders…","ko":"기기와 알림 예약 상태를 확인하는 중…"},"此设备没有有效的系统通知订阅，请点击「开启休息通知」。":{"en":"No valid push subscription. Enable notifications first.","ko":"이 기기에 유효한 알림 구독이 없어요. 먼저 휴식 알림을 켜 주세요."},"暂无预约记录":{"en":"No scheduled reminders","ko":"예약된 알림 없음"},"最近预约":{"en":"Latest scheduled","ko":"최근 예약"},"本机许可":{"en":"Device permission","ko":"기기 권한"},"服务器设备":{"en":"Server devices","ko":"서버에 등록된 기기"},"台；":{"en":" device(s); ","ko":"대 · "},"系统通知失败":{"en":"Notification failed","ko":"알림 실패"},"状态查询失败":{"en":"Status check failed","ko":"상태 확인 실패"},"这是手机本机通知测试，不代表服务器已送达。":{"en":"This tests local notifications only, not server delivery.","ko":"이 알림은 휴대폰 내부 테스트로, 서버의 실제 전송 여부를 뜻하지 않아요."},"已请求本机显示测试通知。锁屏按时推送仍需服务器发送成功。":{"en":"Requested test notification. Locked-screen delivery still requires server push.","ko":"테스트 알림을 요청했어요. 잠금 화면에서 제때 받으려면 서버 푸시가 정상 동작해야 해요."},"本机通知失败：":{"en":"Local notification failed: ","ko":"휴대폰 알림 실패: "},"当前设备":{"en":"Current device","ko":"현재 기기"},"自己选择时间":{"en":"Choose your duration","ko":"시간 직접 선택"}});
+    Object.assign(UI_TRANSLATIONS, {
+      "40分钟":{en:"40 min",ko:"40분"},
+      "Wake Break · 每40分钟提醒站起来舒展身体":{en:"Wake Break · Stretch reminder every 40 minutes",ko:"Wake Break · 40분마다 일어나 몸을 풀어 주세요"},
+      "自由计时从 00:00 开始，每40分钟提醒一次；可暂停并结束保存。":{en:"Open timer starts at 00:00, with a break reminder every 40 minutes. Pause or save anytime.",ko:"자유 타이머는 00:00부터 시작하며 40분마다 쉬는 시간을 알려 드려요. 일시정지 또는 종료 후 저장할 수 있어요."},
+      "💬 两个人的小纸条":{en:"💬 Notes between us",ko:"💬 우리 둘의 쪽지"},
+      "新消息":{en:"New messages",ko:"새 메시지"},
+      "收件箱":{en:"Inbox",ko:"받은 알림"},
+      "正式学习时间与咖啡厅记录均保持不变":{en:"Real study time and café wishes are unchanged",ko:"실제 공부 시간과 카페 위시카드는 그대로 유지돼요"},
+      "20小时邀请函 · 双人真实测试":{en:"20-hour invite · two-person live test",ko:"20시간 초대장 · 두 사람 실시간 테스트"},
+      "朋友的 APP 打开或重新进入时会显示邀请。已授权通知的设备也会尝试推送。":{en:"Your friend will see the invite in their app. Push may arrive if enabled.",ko:"친구가 앱을 열면 초대장이 나타나요. 알림을 허용한 기기에는 푸시도 시도해요."},
+      "✓ 模拟我本周已学20小时":{en:"✓ Simulate my 20h this week",ko:"✓ 이번 주 20시간 달성 시뮬레이션"},
+      "↻ 收取测试邀请":{en:"↻ Refresh demo inbox",ko:"↻ 테스트 초대함 새로고침"},
+      "💌 发送真正的测试邀请给朋友":{en:"💌 Send a real demo invitation to friend",ko:"💌 친구에게 실제 테스트 초대장 보내기"},
+      "选一张自己的咖啡心愿卡":{en:"Choose your café wish card",ko:"내 카페 위시카드 선택"},
+      "DEMO · 不计正式记录":{en:"DEMO · Not counted",ko:"DEMO · 실제 기록 미반영"},
+      "🎬 课堂演示：邀请流程":{en:"🎬 Invitation walkthrough",ko:"🎬 초대 과정 시연"},
+      "● 测试模式已开启：8秒计时、10秒动作烘焙，不计正式数据":{en:"● Demo: 8s study + 10s camera baking · real data unchanged",ko:"● 시연: 공부 8초 + 카메라 굽기 10초 · 실제 기록 미반영"},
+      "○ 正常模式：标准计时与30秒烘焙":{en:"○ Normal: standard timer + 30s baking",ko:"○ 정식 모드: 일반 타이머 + 30초 굽기"}
+    });
+    Object.assign(UI_TRANSLATIONS,{"🎬 演示：8秒学习＋10秒动作烘焙（不计正式记录）":{en:"🎬 Demo: 8s study + 10s movement baking · not counted",ko:"🎬 시연: 공부 8초 + 몸 움직임 굽기 10초 · 실제 기록 미반영"}});
+    Object.assign(UI_TRANSLATIONS,{"🎬 8秒测试":{en:"🎬 8s TEST",ko:"🎬 8초 테스트"},"课堂演示用：8秒倒计时（不计入真实学习）":{en:"8-second classroom test, not counted toward real study",ko:"수업용 8초 테스트 · 실제 공부 시간 미반영"}});
     const UI_TRANSLATED_ORIGINAL = new WeakMap();
     const UI_TRANSLATED_LAST = new WeakMap();
+    // Translate only the newly added classroom demo labels across the existing 3-language UI.
+    Object.assign(UI_TRANSLATIONS, {"🎬 完整测试模式 · 8秒计时 + 10秒烘焙":{"en":"Full demo · 8s study + 10s baking","ko":"전체 시연 · 공부 8초 + 굽기 10초"},"DEMO / 테스트":{"en":"DEMO / TEST","ko":"DEMO / 테스트"},"演示数据与正式学习时间分开。烘焙结束后可模拟20小时，并发送朋友真正能收到的测试邀请。":{"en":"Demo progress is separate from real study time. After baking, simulate 20 hours and send a real test invitation to your friend.","ko":"시연 기록은 실제 공부 시간과 분리됩니다. 굽기 후 20시간을 시뮬레이션하고 친구에게 실제 테스트 초대장을 보낼 수 있어요."},"▶ 进入完整测试":{"en":"▶ Start full demo","ko":"▶ 전체 시연 시작"},"退出测试":{"en":"Exit demo","ko":"시연 종료"},"○ 正常模式：标准计时与30秒烘焙":{"en":"○ Normal: standard timer and 30s baking","ko":"○ 일반 모드: 일반 타이머와 30초 굽기"},"● 测试模式已开启：8秒计时、10秒动作烘焙，不计正式数据":{"en":"● Demo on: 8s timer + 10s movement baking; no real study record","ko":"● 시연 모드: 8초 타이머 + 10초 동작 굽기 · 실제 공부 기록 제외"},"🎟 下一步：模拟20小时并邀请朋友":{"en":"🎟 Next: simulate 20h and invite a friend","ko":"🎟 다음: 20시간 시뮬레이션 후 친구 초대"},"🎟 20小时邀请函 · 双人真实测试":{"en":"🎟 20h invitation · real two-device test","ko":"🎟 20시간 초대장 · 두 기기 실시간 테스트"},"DEMO · 不计正式记录":{"en":"DEMO · excluded from real records","ko":"DEMO · 실제 기록과 별도"},"你和朋友分别用自己的账号打开 APP。模拟学习时间不会写入真实学习表；测试邀请会通过 Supabase 发送到对方账号。":{"en":"Sign in on separate devices. Simulated hours never alter real study records; the test invitation is delivered to the other account.","ko":"각자 자신의 계정으로 로그인하세요. 가상 공부 시간은 실제 기록에 반영되지 않고, 테스트 초대장은 상대방 계정으로 전송됩니다."},"正在读取两个账号的演示进度…":{"en":"Loading demo progress for both accounts…","ko":"두 계정의 시연 진행 상황을 불러오는 중…"},"✓ 模拟我本周已学20小时":{"en":"✓ Simulate my 20 study hours","ko":"✓ 이번 주 20시간 시뮬레이션"},"↻ 收取测试邀请":{"en":"↻ Check test invitations","ko":"↻ 테스트 초대장 확인"},"选一张自己的咖啡心愿卡":{"en":"Choose one of your café wish cards","ko":"내 카페 위시카드 선택"},"💌 发送真正的测试邀请给朋友":{"en":"💌 Send real test invitation to friend","ko":"💌 친구에게 실제 테스트 초대장 보내기"},"朋友的 APP 打开或重新进入时会显示邀请。已授权通知的设备也会尝试推送。":{"en":"Your friend will see the invitation in their app. Devices with notifications enabled may also receive a push.","ko":"친구가 앱을 열면 초대장이 나타납니다. 알림을 허용한 기기에는 푸시 알림도 시도합니다."},"我 · 模拟":{"en":"Me · simulated","ko":"나 · 시뮬레이션"},"朋友 · 模拟":{"en":"Friend · simulated","ko":"친구 · 시뮬레이션"},"正式学习记录不受影响 · 两个人的测试进度各自独立":{"en":"Real study records unchanged · each friend controls their own demo progress","ko":"실제 공부 기록은 그대로 · 각자 시연 진행도는 독립"},"请先在上方新建自己的咖啡心愿卡":{"en":"Add your own café wish card above first","ko":"위에서 내 카페 위시카드를 먼저 만들어 주세요"},"暂无测试邀请。两个人使用各自账号即可跨手机收发。":{"en":"No test invitations yet. Use two separate accounts to send and receive.","ko":"아직 테스트 초대장이 없어요. 각자 로그인하면 서로 주고받을 수 있어요."},"接受邀请":{"en":"Accept invitation","ko":"초대 수락"},"稍后再说":{"en":"Maybe later","ko":"나중에"},"⌛ 等待回复":{"en":"⌛ Awaiting reply","ko":"⌛ 답장 기다리는 중"},"✓ 已接受":{"en":"✓ Accepted","ko":"✓ 수락함"},"🎬 10秒烘焙完成！这是测试面包，不会保存到真实收藏。下一步可模拟20小时。":{"en":"🎬 10s baking complete! Demo bread was not added to your real collection. Next: simulate 20h.","ko":"🎬 10초 굽기 완료! 시연 빵은 실제 수집에 저장되지 않습니다. 다음은 20시간 시뮬레이션이에요."}});
     let currentLanguage = 'ko'; // Korean first for the class demonstration; language choice is still saved.
     const DISPLAY_LANGUAGES = {zh:'zh-CN',en:'en',ko:'ko'};
     try { const stored = localStorage.getItem('bread_break_language'); if (DISPLAY_LANGUAGES[stored]) currentLanguage = stored; } catch(e) {}
@@ -3492,6 +3585,17 @@ window.BREAD_BREAK_SUPABASE = {
       if (raw == null || currentLanguage === 'zh') return String(raw ?? '');
       let str = String(raw);
       if (str === 'BREAD BREAK!' || str === "Breadheads, let's go!") return str;
+      const lang=currentLanguage;
+      const dynamic = [
+        [/^已学\s*(\d+)\s*分钟，正在同步到云端…$/,n=>lang==='ko'?`공부한 시간 ${n}분 · 클라우드에 동기화 중…`:`Studied ${n} min · syncing to cloud…`],
+        [/^✓\s*(\d+)\s*分钟已写入学习记录$/,n=>lang==='ko'?`✓ ${n}분이 공부 기록에 저장됐어요`:`✓ ${n} min saved to study history`],
+        [/^已保存\s*(\d+)\s*分钟；每学满1分钟自动写入$/,n=>lang==='ko'?`저장됨 ${n}분 · 1분마다 자동 기록돼요`:`Saved ${n} min · auto-save every full minute`],
+        [/^确认你的账号确实有\s*(\d+)\s*分钟已完成学习但没有记录？.*$/,n=>lang==='ko'?`내 계정에서 실제로 공부한 ${n}분이 기록되지 않았나요? 보충하면 누적 시간이 늘어나요. 친구의 공부 시간은 친구 본인이 로그인해 입력해야 해요.`:`Are ${n} completed minutes missing from your account? They will be added to your total. Your friend must log in to recover their own minutes.`],
+        [/^阶段\s*(\d+)\/3\s*· 演示烘焙10秒$/,n=>lang==='ko'?`${n}/3단계 · 10초 굽기 시연`:`Stage ${n}/3 · 10s baking demo`],
+        [/^(.+)\s*分钟已写入学习记录$/,n=>lang==='ko'?`${n}분이 공부 기록에 저장됐어요`:`${n} min saved to study history`]
+      ];
+      for(const [re,fn] of dynamic){const m=str.match(re);if(m)return fn(...m.slice(1));}
+
       const map = UI_TRANSLATIONS;
       if (map[str]?.[currentLanguage]) return map[str][currentLanguage];
       // Values built at runtime (counts, durations, collection names, selected breads)
@@ -3507,7 +3611,7 @@ window.BREAD_BREAK_SUPABASE = {
       const parts = Object.keys(map).sort((a,b)=>b.length-a.length);
       // Translate long fragments first; excludes the fixed brand / tagline.
       for (const key of parts) {
-        if (str.includes(key) && map[key][currentLanguage]) str = str.split(key).join(map[key][currentLanguage]);
+        if (key.length >= 3 && str.includes(key) && map[key][currentLanguage]) str = str.split(key).join(map[key][currentLanguage]);
       }
       if (currentLanguage !== 'zh') {
         str = str.replace(/风味，/g, currentLanguage==='en'?' flavor, ':' 풍미, ');
@@ -3515,6 +3619,10 @@ window.BREAD_BREAK_SUPABASE = {
       return str;
     }
 
+    const bbOriginalConfirm=window.confirm.bind(window);
+    const bbOriginalPrompt=window.prompt.bind(window);
+    window.confirm=function(message){return bbOriginalConfirm(tr(message));};
+    window.prompt=function(message,defaultValue){return bbOriginalPrompt(tr(message),defaultValue);};
     function localizeTextNode(node) {
       if (!node || node.nodeType !== Node.TEXT_NODE) return;
       const parent = node.parentElement;
@@ -3578,6 +3686,7 @@ window.BREAD_BREAK_SUPABASE = {
       currentLanguage=lang;
       try{localStorage.setItem('bread_break_language',lang);}catch(e){}
       applyLanguage();
+      if (typeof bbRefreshCameraDemoUI==='function' && typeof bbDemoActive!=='undefined')bbRefreshCameraDemoUI();
       if (typeof tickClock==='function') tickClock();
     }
     document.addEventListener('DOMContentLoaded',()=>{
@@ -3770,8 +3879,8 @@ window.BREAD_BREAK_SUPABASE = {
       selectedBread: 'croissant',
       collection: [],
       // Work timer state
-      timerTotalSeconds: 60 * 60,
-      timerRemainingSeconds: 60 * 60,
+      timerTotalSeconds: 40 * 60,
+      timerRemainingSeconds: 40 * 60,
       timerRunning: false,
       timerInterval: null,
       timerBreakPending: false,
@@ -3782,6 +3891,7 @@ window.BREAD_BREAK_SUPABASE = {
       timerCompletionPending: null,
       timerSessionToken: null,
       timerFreeMode: false,
+      timerFirstReminderSeconds: 40 * 60,
       _timerLastWallTs: 0,
       // Camera & Anti-Idle Motion Detection State
       cameraStream: null,
@@ -3793,6 +3903,11 @@ window.BREAD_BREAK_SUPABASE = {
       poseInitialized: false,
       poseLoopActive: false,
       poseBusy: false,
+      poseWorking: false,
+      lastPoseTs: 0,
+      stableFrames: 0,
+      demoPoseActiveSamples: 0,
+      demoLastMotionTs: 0,
       latestPoseLandmarks: null,
       lastPosePoints: null,
       // Baking 30s (10+10+10) session state
@@ -3900,7 +4015,7 @@ window.BREAD_BREAK_SUPABASE = {
 
     function showToast(msg) {
       const toast = document.getElementById('toast-banner');
-      toast.textContent = msg;
+      toast.textContent = typeof tr==='function' ? tr(msg) : msg;
       toast.style.opacity = '1';
       toast.style.transform = 'translate(-50%, -6px)';
       clearTimeout(toast._timer);
@@ -3955,6 +4070,7 @@ window.BREAD_BREAK_SUPABASE = {
       } else if (viewName === 'camera') {
         const bInfo = BREAD_CATALOG[appState.selectedBread];
         document.getElementById('setup-selected-bread-label').textContent = `准备烘焙：${bInfo.name}`;
+        if(typeof bbRefreshCameraDemoUI==='function')bbRefreshCameraDemoUI();
         initCamera();
       } else if (viewName === 'bakery') {
         updateCollectionStats();
@@ -4556,28 +4672,36 @@ window.BREAD_BREAK_SUPABASE = {
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    // Two kinds of breaks: Wake Break (60-minute checkpoints) and Dating Break (dual 20h unlock).
+    // Breaks are voluntary; reminders never silently stop a real study session.
+    const BB_BREAK_INTERVAL_SECONDS = 40 * 60;
+    function bbNextContinuousReminderAfter(elapsed){
+      // The first reminder is at the chosen duration for short (e.g. 30 min)
+      // presets, otherwise after 40 min. Subsequent reminders are 40 min apart.
+      const first=Math.max(1,Number(appState.timerFirstReminderSeconds)||BB_BREAK_INTERVAL_SECONDS);
+      return elapsed<first ? first : first+(Math.floor((elapsed-first)/BB_BREAK_INTERVAL_SECONDS)+1)*BB_BREAK_INTERVAL_SECONDS;
+    }
     function wakeBreakMilestoneSeconds() {
-      if(appState.timerFreeMode){
-        const elapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-        return [Math.floor(elapsed/3600)*3600+3600];
-      }
-      if(appState.timerDemoFlow) return appState.timerTotalSeconds>8?[8]:[]; // 16-second demo gets a midway break.
-      if(appState.timerTotalSeconds > 3600) return Array.from({length:Math.floor((appState.timerTotalSeconds-1)/3600)},(_,i)=>(i+1)*3600);
-      return []; // completed 60-minute sessions stop at the end.
+      if(appState.timerDemoFlow) return appState.timerTotalSeconds>8?[8]:[];
+      return [bbNextContinuousReminderAfter(appState.timerTotalSeconds-appState.timerRemainingSeconds)];
     }
     function wakeTimerSummary() {
+      if(appState.timerDemoFlow) return ({zh:'🎬 8秒学习演示 · 不计正式时间',en:'🎬 8s study demo · does not count',ko:'🎬 공부 8초 시연 · 실제 기록 미반영'})[currentLanguage];
+      if(appState.timerFreeMode) return ({zh:'累计学习中 · 每40分钟提醒，不会自动暂停',en:'Counting study time · 40-min reminders, no auto-pause',ko:'공부 시간 계속 기록 · 40분마다 알림, 자동 일시정지 없음'})[currentLanguage];
       const mins=Math.round(appState.timerTotalSeconds/60);
-      if(appState.timerFreeMode)return ({zh:'自由计时 · 每60分钟提醒活动',en:'Open timer · stretch every 60 minutes',ko:'자유 타이머 · 60분마다 움직이기'})[currentLanguage]||'自由计时';
-      return appState.timerDemoFlow
-        ?duoL('wakeDemoSchedule')
-        :mins===120?duoL('wake120')
-        :mins===90?duoL('wake90')
-        :mins===60?duoL('wake60')
-        :({zh:'Wake Break · 每60分钟及结束时提醒',en:'Wake Break · every hour and at completion',ko:'Wake Break · 60분마다 및 종료 시 알림'}[currentLanguage]);
+      if(currentLanguage==='ko') return `${mins}분 목표 · ${mins<40?'목표 도달 시':'40분마다'} 알림 (자동 일시정지 없음)`;
+      if(currentLanguage==='en') return `${mins}-min target · ${mins<40?'target-time':'40-min'} reminder (no auto-pause)`;
+      return `${mins}分钟目标 · ${mins<40?'到点':'每40分钟'}提醒（不会自动暂停）`;
     }
     function updateTimerUI() {
       const str = formatSeconds(appState.timerFreeMode ? appState.timerTotalSeconds-appState.timerRemainingSeconds : appState.timerRemainingSeconds);
+      const bakeButton=document.getElementById('bb-continuous-bake-btn');
+      const laterButton=document.getElementById('bb-continuous-later-btn');
+      const reminderTitle=document.getElementById('bb-continuous-break-title');
+      const reminderDesc=document.getElementById('bb-continuous-break-desc');
+      if(bakeButton)bakeButton.textContent=duoL('wakeContinueBake');
+      if(laterButton)laterButton.textContent=duoL('wakeContinueLater');
+      if(reminderTitle)reminderTitle.textContent=duoL('wakeContinueTitle');
+      if(reminderDesc)reminderDesc.textContent=duoL('wakeContinueDesc');
       document.getElementById('timer-display').textContent = str;
       document.getElementById('home-timer-readout').textContent = str;
       const schedule=document.getElementById('timer-wake-schedule');
@@ -4635,7 +4759,8 @@ window.BREAD_BREAK_SUPABASE = {
         localStorage.setItem(key,JSON.stringify({v:1,owner:appState.timerOwner,
           total:appState.timerTotalSeconds,remaining:appState.timerRemainingSeconds,
           running:appState.timerRunning,lastWallTs:appState._timerLastWallTs,
-          demo:appState.timerDemoFlow,breakPending:appState.timerBreakPending,
+          demo:appState.timerDemoFlow,reminderFirst:appState.timerFirstReminderSeconds,
+          breakPending:appState.timerBreakPending,
           waitingBreak:appState.timerWaitingForBreak,breakReturn:appState.timerBreakReturn,
           bakeFromWakeBreak:appState.bakeFromWakeBreak,
           sessionToken:appState.timerSessionToken, minutesSaved:appState.timerMinutesSaved||0, free:!!appState.timerFreeMode,
@@ -4643,7 +4768,6 @@ window.BREAD_BREAK_SUPABASE = {
       }catch(e){console.warn('Unable to save active work timer:',e);}
     }
     function resetTimerBreakFlags(){
-      document.getElementById('bb-hourly-break')?.classList.add('hidden');
       appState.timerBreakPending=false;
       appState.timerBreakReturn=false;
       appState.timerWaitingForBreak=false;
@@ -4654,6 +4778,46 @@ window.BREAD_BREAK_SUPABASE = {
       clearInterval(appState.timerInterval);
       appState.timerInterval=setInterval(advanceWorkTimerClock,1000);
     }
+    function bbHideContinuousReminder(){
+      document.getElementById('bb-continuous-break-banner')?.classList.add('hidden');
+    }
+    function bbShowContinuousReminder(marker){
+      // This is a reminder, NOT a command to pause. The timer and cloud minute
+      // sync stay active even while the page is hidden or the banner is open.
+      const banner=document.getElementById('bb-continuous-break-banner');
+      if(banner)banner.classList.remove('hidden');
+      if(document.visibilityState==='visible'){
+        playWarmChime('timerDone');
+        if(typeof bbPlayWakeChime==='function')bbPlayWakeChime();
+      }
+      updateTimerUI();
+      if(typeof bbScheduleNextPush==='function')void bbScheduleNextPush();
+    }
+    function bbDismissContinuousBreak(){
+      // No clock modification here: acknowledging a reminder is not pausing.
+      bbHideContinuousReminder();
+      if(typeof bbCancelAcknowledgedPush==='function')
+        void bbCancelAcknowledgedPush(appState.timerSessionToken,appState.timerTotalSeconds-appState.timerRemainingSeconds);
+      updateTimerUI();
+    }
+    function bbStartContinuousBakeBreak(){
+      // Only the user's deliberate selection stops the work clock.
+      if(appState.timerRunning)advanceWorkTimerClock();
+      const token=appState.timerSessionToken;
+      clearInterval(appState.timerInterval);
+      appState.timerRunning=false;
+      appState.timerWaitingForBreak=false;
+      appState.timerBreakPending=false;
+      appState.timerBreakReturn=true;
+      appState.bakeFromWakeBreak=true;
+      appState._timerLastWallTs=Date.now();
+      bbHideContinuousReminder();
+      if(typeof bbCancelPushAlerts==='function')void bbCancelPushAlerts(token);
+      if(typeof bbBroadcastStudy==='function')bbBroadcastStudy();
+      updateTimerUI();
+      persistWorkTimer(true);
+      navigateTo('choose');
+    }
     function advanceWorkTimerClock(){
       if(!appState.timerRunning)return;
       const now=Date.now();
@@ -4661,25 +4825,37 @@ window.BREAD_BREAK_SUPABASE = {
       const delta=Math.max(0,Math.floor((now-oldTs)/1000));
       if(!delta)return;
       const oldElapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-      if(appState.timerFreeMode && appState.timerRemainingSeconds < delta+120){const extra=Math.ceil((delta+120)/86400)*86400;appState.timerTotalSeconds+=extra;appState.timerRemainingSeconds+=extra;}
-      const newElapsed=Math.min(appState.timerTotalSeconds,oldElapsed+delta);
-      const threshold=appState.timerFreeMode
-        ? ((Math.floor(oldElapsed/3600)+1)*3600 <= newElapsed ? (Math.floor(oldElapsed/3600)+1)*3600 : undefined)
-        :wakeBreakMilestoneSeconds().find(t=>oldElapsed<t && newElapsed>=t);
-      const stoppingAt=appState.timerDemoFlow?(threshold??newElapsed):newElapsed;
-      // Free timing continues until the learner explicitly pauses or ends.
-      appState.timerRemainingSeconds=appState.timerTotalSeconds-stoppingAt;
+      const rawElapsed=oldElapsed+delta;
+      // Real work NEVER stops automatically when a chosen duration elapses.
+      // At the target, switch from count-down to a rolling count-up session.
+      // Preserve the session token and previously saved minutes exactly.
+      if(!appState.timerDemoFlow && (appState.timerRemainingSeconds<=delta ||
+         (appState.timerFreeMode && appState.timerRemainingSeconds<120))){
+        const extra=Math.max(1,Math.ceil((rawElapsed-appState.timerTotalSeconds+1)/86400))*86400;
+        appState.timerTotalSeconds+=extra;
+        appState.timerRemainingSeconds+=extra;
+        appState.timerFreeMode=true;
+      }
+      const newElapsed=Math.min(appState.timerTotalSeconds,rawElapsed);
+      const demoMarker=appState.timerDemoFlow?
+        wakeBreakMilestoneSeconds().find(t=>oldElapsed<t && newElapsed>=t):undefined;
+      const reminderMarker=!appState.timerDemoFlow?bbNextContinuousReminderAfter(oldElapsed):undefined;
+      const remindNow=reminderMarker!==undefined && newElapsed>=reminderMarker;
+      appState.timerRemainingSeconds=appState.timerTotalSeconds-newElapsed;
       appState._timerLastWallTs=oldTs+delta*1000;
       updateTimerUI();
-      persistWorkTimer(true);
-      if(!appState.timerDemoFlow){bbQueueCurrentMinutes();void bbSyncStudyMinutes();}
-      if(!appState.timerDemoFlow && threshold!==undefined && appState.timerRemainingSeconds>0){
-        if(document.visibilityState==='visible'){bbOfferHourlyBreak();if(typeof bbPlayWakeChime==='function')bbPlayWakeChime();}
-      }else if(appState.timerDemoFlow && threshold!==undefined){
+      if(!appState.timerDemoFlow)void bbSyncStudyMinutes();
+      if(demoMarker!==undefined){
+        // Classroom demonstration remains deliberately short and interactive.
+        appState.timerRemainingSeconds=appState.timerTotalSeconds-demoMarker;
         showWakeBreak(true);
         return;
       }
+      if(remindNow){
+        bbShowContinuousReminder(reminderMarker);
+      }
       if(appState.timerRemainingSeconds<=0){
+        // Only the 8-second classroom demo ends by itself.
         clearInterval(appState.timerInterval);
         appState.timerRunning=false;
         const owner=appState.timerOwner;
@@ -4690,7 +4866,7 @@ window.BREAD_BREAK_SUPABASE = {
             token:appState.timerSessionToken||crypto.randomUUID(),savedMinutes:appState.timerMinutesSaved||0};
         }
         appState.timerOwner=null;
-        persistWorkTimer(true); // persist before an async study-record request
+        persistWorkTimer(true);
         if(eligible)void recordPendingWorkTimer();
         duoRender();
         showWakeBreak(false);
@@ -4706,55 +4882,59 @@ window.BREAD_BREAK_SUPABASE = {
       const prefix=((parseInt(sessionToken.slice(0,8),16) ^ minute)>>>0).toString(16).padStart(8,'0');
       return prefix+sessionToken.slice(8);
     }
-    const bbQueueKey=()=>{const k=workTimerKey();return k?k+':minute-outbox':null;};
-    function bbReadQueue(key=bbQueueKey()){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
-    function bbQueueCurrentMinutes(){
-      const key=bbQueueKey();if(!key||appState.timerDemoFlow)return;
-      const p=appState.timerCompletionPending,token=p?.token||appState.timerSessionToken,owner=p?.owner||appState.timerOwner;
-      if(!owner||!bbMinuteRowId(token,1))return;
-      const goal=Math.floor((p?.total??(appState.timerTotalSeconds-appState.timerRemainingSeconds))/60);
-      const saved=p?(p.savedMinutes||0):(appState.timerMinutesSaved||0);
-      const q=bbReadQueue(key),old=q[token];
-      if(goal<=saved&&!old)return;
-      q[token]={owner,goal:Math.max(goal,old?.goal||0),saved:Math.max(saved,old?.saved||0)};
-      try{localStorage.setItem(key,JSON.stringify(q));}catch(e){bbShowStudySync('本机存储不可用，请勿关闭页面',false);}
-    }
     async function bbSyncStudyMinutes(){
-      bbQueueCurrentMinutes();
-      if(bbMinuteSyncBusy|| (duoCloud.enabled&&(!duoCloud.ready||!duoCloud.user)))return false;
-      const key=bbQueueKey(),userId=duoCloud.user?.id;
-      if(!key)return false;
-      if(Date.now()-bbMinuteSyncErrorAt<3000)return false;
+      if(bbTeacherMode)return true; // Reviewers cannot write to real or local historical totals.
+      if(bbMinuteSyncBusy || appState.timerDemoFlow)return false;
+      if(duoCloud.enabled && (!duoCloud.ready || !duoCloud.user))return false;
+      const p=appState.timerCompletionPending;
+      const owner=p?.owner || appState.timerOwner;
+      const token=p?.token || appState.timerSessionToken;
+      if(!owner||!token)return false;
+      const goal=Math.floor((p?.total ?? (appState.timerTotalSeconds-appState.timerRemainingSeconds))/60);
+      let saved=p ? (p.savedMinutes||0):(appState.timerMinutesSaved||0);
+      if(goal<=saved)return true;
+      if(Date.now()-bbMinuteSyncErrorAt<10000)return false;
+      bbShowStudySync(`已学 ${goal} 分钟，正在同步到云端…`);
       bbMinuteSyncBusy=true;
       let changed=false;
       try{
-        for(const [token,item] of Object.entries(bbReadQueue(key))){
-          for(let m=item.saved+1;m<=item.goal;m++){
-            if(bbQueueKey()!==key||(duoCloud.enabled&&duoCloud.user?.id!==userId))return false;
-            const id=bbMinuteRowId(token,m);
-            if(duoCloud.enabled){
-              const {error}=await duoCloud.api.from('bb_sessions').insert({id,user_id:userId,duration_minutes:1});
-              if(error&&error.code!=='23505')throw error;
-            }else{
-              if(!duoState.sessions.some(x=>x.id===id))duoState.sessions.push({id,who:item.owner,minutes:1,ts:Date.now()});
-              if(!duoSave())throw new Error('Local storage unavailable');
-            }
-            const q=bbReadQueue(key),current=q[token]||item;
-            current.saved=Math.max(m,current.saved||0);q[token]=current;
-            localStorage.setItem(key,JSON.stringify(q));
-            if(bbQueueKey()===key){
-              if(appState.timerSessionToken===token)appState.timerMinutesSaved=Math.max(m,appState.timerMinutesSaved||0);
-              if(appState.timerCompletionPending?.token===token)appState.timerCompletionPending.savedMinutes=Math.max(m,appState.timerCompletionPending.savedMinutes||0);
-              persistWorkTimer(true);
-            }
-            changed=true;
+        for(let m=saved+1;m<=goal;m++){
+          const id=bbMinuteRowId(token,m);
+          if(!id)break; // Legacy timers remain on legacy completion handler below.
+          // Server supplies completed_at = now(), ensuring that a delayed retry
+          // meets the existing RLS ±1 minute policy. Never relax database RLS.
+          if(duoCloud.enabled){
+            const {error}=await duoCloud.api.from('bb_sessions').insert({
+              id,user_id:duoCloud.user.id,duration_minutes:1
+            });
+            if(error && error.code!=='23505')throw error;
+          }else{
+            if(!duoState.sessions.some(x=>x.id===id))duoState.sessions.push({id,who:owner,minutes:1,ts:Date.now()});
+            duoSave();
           }
-          const q=bbReadQueue(key);if(q[token]?.saved>=q[token]?.goal){delete q[token];localStorage.setItem(key,JSON.stringify(q));}
+          if(p)p.savedMinutes=m;
+          if(appState.timerSessionToken===token)appState.timerMinutesSaved=m;
+          persistWorkTimer(true);
+          changed=true;
         }
-        if(changed){bbShowStudySync('✓ 学习分钟已同步',true);if(duoCloud.enabled&&bbQueueKey()===key)await duoCloudLoad();else duoRender();}
-        return Object.keys(bbReadQueue(key)).length===0;
-      }catch(e){bbMinuteSyncErrorAt=Date.now();bbShowStudySync('云端同步失败，分钟已在本地排队：'+String(e?.code||e?.message||'').slice(0,100),false);return false;}
-      finally{bbMinuteSyncBusy=false;}
+        if(changed){
+          bbShowStudySync(`✓ ${p?p.savedMinutes:appState.timerMinutesSaved} 分钟已写入学习记录`,true);
+          // A successful INSERT is not invalidated by a transient refresh failure.
+          if(duoCloud.enabled){
+            try{await duoCloudLoad();}
+            catch(refreshError){console.warn('Study list refresh failed after confirmed insert:',refreshError);}
+          }else duoRender();
+        }
+        return (p?p.savedMinutes:appState.timerMinutesSaved)>=goal;
+      }catch(e){
+        console.warn('Automatic study-minute save failed:',e);
+        bbMinuteSyncErrorAt=Date.now();
+        const code=String(e?.code||'').slice(0,20);
+        const detail=String(e?.message||'无法连接到 Supabase').slice(0,160);
+        bbShowStudySync(`✕ 云端保存失败 ${code}: ${detail}。请勿重复补记`,false);
+        showToast('自动累计未同步：请查看计时页红色提示（含错误编号）');
+        return false;
+      }finally{bbMinuteSyncBusy=false;}
     }
     async function recordPendingWorkTimer(){
       const p=appState.timerCompletionPending;
@@ -4771,8 +4951,7 @@ window.BREAD_BREAK_SUPABASE = {
         }
       }finally{workTimerRecording=false;}
     }
-    window.addEventListener('online',()=>{void bbSyncStudyMinutes();if(appState.timerCompletionPending)void recordPendingWorkTimer();if(appState.timerRunning)void bbScheduleNextPush();});
-    setInterval(()=>{if(!document.hidden)void bbSyncStudyMinutes();},15000);
+    window.addEventListener('online',()=>{if(appState.timerCompletionPending)void recordPendingWorkTimer();});
     setInterval(()=>{if(appState.timerCompletionPending && !workTimerRecording && (!duoCloud.enabled||duoCloud.ready))void recordPendingWorkTimer();},60000);
     function restoreWorkTimer(){
       const key=workTimerKey();
@@ -4789,6 +4968,8 @@ window.BREAD_BREAK_SUPABASE = {
       appState.timerOwner=['me','friend'].includes(saved.owner)?saved.owner:null;
       appState.timerDemoFlow=!!saved.demo;
       appState.timerFreeMode=!!saved.free;
+      appState.timerFirstReminderSeconds=Number(saved.reminderFirst)||
+        (saved.free?BB_BREAK_INTERVAL_SECONDS:Math.min(saved.total,BB_BREAK_INTERVAL_SECONDS));
       appState.timerBreakPending=!!saved.breakPending;
       appState.timerWaitingForBreak=!!saved.waitingBreak;
       appState.timerBreakReturn=!!saved.breakReturn;
@@ -4806,7 +4987,6 @@ window.BREAD_BREAK_SUPABASE = {
         showWakeBreak(!!saved.breakPending,true);
       }
       if(appState.timerCompletionPending)void recordPendingWorkTimer();
-      void bbSyncStudyMinutes();
       persistWorkTimer(true);
     }
     // On iOS Safari and desktop browsers, background callbacks can be frozen.
@@ -4814,7 +4994,6 @@ window.BREAD_BREAK_SUPABASE = {
     document.addEventListener('visibilitychange',()=>{
       if(appState.timerRunning)advanceWorkTimerClock();
       persistWorkTimer(true);
-      if(!document.hidden){void bbSyncStudyMinutes();}
     });
     window.addEventListener('pageshow',()=>{
       if(appState.timerRunning)advanceWorkTimerClock();
@@ -4827,9 +5006,10 @@ window.BREAD_BREAK_SUPABASE = {
       persistWorkTimer(true);
     });
     function selectTimerMinutes(mins,skipStorage=false) {
-      if(!skipStorage){if(appState.timerRunning)advanceWorkTimerClock();bbQueueCurrentMinutes();}
       if(!skipStorage && !appState.timerDemoFlow && appState.timerOwner && appState.timerTotalSeconds-appState.timerRemainingSeconds>=60
-        && !confirm('切换计时会放弃当前未保存的学习分钟数。建议先点「结束并保存已学时间」。仍要切换吗？'))return false;
+        && !confirm('切换计时会放弃当前未保存的学习分钟数。建议先点「结束并保存已学时间」。仍要切换吗？'))return;
+      // Selecting a standard duration ends classroom-only mode automatically.
+      if(!skipStorage && bbDemoActive){bbDemoActive=false;sessionStorage.removeItem('bb_classroom_mode');}
       clearInterval(appState.timerInterval);
       appState.timerRunning=false;
       appState.timerOwner=null;
@@ -4838,9 +5018,13 @@ window.BREAD_BREAK_SUPABASE = {
       appState.timerMinutesSaved=0;
       appState._timerLastWallTs=0;
       resetTimerBreakFlags();
+      // Normal presets must clear the old 8-second demo flag.
+      appState.timerDemoFlow=false;
       appState.timerFreeMode=false;
+      appState.timerFirstReminderSeconds=Math.min(mins*60,BB_BREAK_INTERVAL_SECONDS);
       appState.timerTotalSeconds=mins*60;
       appState.timerRemainingSeconds=mins*60;
+      bbHideContinuousReminder();
       document.getElementById('timer-finished-overlay').classList.add('hidden');
       highlightTimerPreset(mins);
       updateTimerUI();
@@ -4848,11 +5032,13 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function selectFreeTimer(){
       if(appState.timerRunning){showToast('请先暂停或结束当前学习');return;}
-      if(selectTimerMinutes(10080)===false)return; // a rolling capacity, not a target duration
+      selectTimerMinutes(10080); // a rolling capacity, not a target duration
       appState.timerFreeMode=true;
+      appState.timerFirstReminderSeconds=BB_BREAK_INTERVAL_SECONDS;
       highlightTimerPreset('free');updateTimerUI();persistWorkTimer(true);
     }
     async function bbManualRecover(){
+      if(bbReviewerReadOnly())return;
       if(appState.timerRunning){showToast('请先暂停或结束当前计时');return;}
       const answer=prompt('只补记自己确实完成、且未出现在学习记录中的分钟数（1–240）。请先检查记录，避免重复。','30');
       if(answer===null)return;
@@ -4865,7 +5051,7 @@ window.BREAD_BREAK_SUPABASE = {
     function selectCustomMinutes(){
       const input=document.getElementById('bb-custom-min');
       const mins=Math.trunc(Number(input?.value));
-      if(!Number.isFinite(mins)||mins<60||mins>1440){showToast('请输入 60 至 1440 分钟');return;}
+      if(!Number.isFinite(mins)||mins<1||mins>1440){showToast('请输入 1 至 1440 分钟');return;}
       if(appState.timerRunning){showToast('请先暂停或结束当前学习');return;}
       selectTimerMinutes(mins);
     }
@@ -4880,12 +5066,12 @@ window.BREAD_BREAK_SUPABASE = {
       const token=appState.timerSessionToken;
       // Only completed whole minutes are recorded, once per session.
       appState.timerCompletionPending={owner,total:Math.floor(elapsed/60)*60,completedAtTs:Date.now(),token:token||crypto.randomUUID(),savedMinutes:appState.timerMinutesSaved||0};
-      bbQueueCurrentMinutes();
       appState.timerOwner=null;
       appState.timerSessionToken=null;
       appState.timerFreeMode=false;
       appState.timerRemainingSeconds=appState.timerTotalSeconds;
       appState.timerWaitingForBreak=false;
+      bbHideContinuousReminder();
       appState.timerBreakPending=false;
       document.getElementById('timer-finished-overlay').classList.add('hidden');
       persistWorkTimer(true);updateTimerUI();duoRender();
@@ -4895,10 +5081,11 @@ window.BREAD_BREAK_SUPABASE = {
       showToast(appState.timerCompletionPending?'学习分钟正在同步，网络恢复后会继续重试':'学习时间已保存并累计');
     }
     function selectTimerDemo() {
-      selectTimerMinutes(60);
+      selectTimerMinutes(40);
       appState.timerTotalSeconds=8;
       appState.timerRemainingSeconds=8;
       appState.timerDemoFlow=true;
+      appState.timerFirstReminderSeconds=8;
       highlightTimerPreset('demo');
       updateTimerUI();
       persistWorkTimer(true);
@@ -4909,21 +5096,11 @@ window.BREAD_BREAK_SUPABASE = {
       appState.timerTotalSeconds=16;
       appState.timerRemainingSeconds=16;
       appState.timerDemoFlow=true;
+      appState.timerFirstReminderSeconds=8;
       highlightTimerPreset('demo');
       updateTimerUI();
       persistWorkTimer(true);
       showToast(duoL('wakeDemoNotCount'));
-    }
-    function bbOfferHourlyBreak(){
-      const el=document.getElementById('bb-hourly-break');if(el)el.classList.remove('hidden');
-      showToast(duoL('wakePauseTitle'));
-    }
-    function bbTakeHourlyBreak(){
-      if(!appState.timerRunning)return;
-      advanceWorkTimerClock();if(!appState.timerRunning)return;
-      document.getElementById('bb-hourly-break')?.classList.add('hidden');
-      void bbCancelPushAlerts(appState.timerSessionToken);
-      showWakeBreak(true);
     }
     function showWakeBreak(isMidway,silent=false){
       appState.timerBreakPending=isMidway;
@@ -4956,6 +5133,7 @@ window.BREAD_BREAK_SUPABASE = {
         if(!appState.timerRunning)return; // an elapsed timer may have just finished
         clearInterval(appState.timerInterval);
         appState.timerRunning=false;
+        bbHideContinuousReminder();
         persistWorkTimer(true);
         updateTimerUI();duoRender();
         return;
@@ -4967,7 +5145,6 @@ window.BREAD_BREAK_SUPABASE = {
         document.getElementById('timer-finished-overlay').classList.add('hidden');
       }
       appState.timerBreakReturn=false;
-      unlockAudio();bbPrepareAudioSession();
       if(!appState.timerOwner)appState.timerOwner=duoState.active;
       if(!appState.timerSessionToken){appState.timerSessionToken=crypto.randomUUID();appState.timerMinutesSaved=0;}
       appState.timerRunning=true;
@@ -4979,8 +5156,7 @@ window.BREAD_BREAK_SUPABASE = {
       startWorkTimerHeartbeat();
     }
     function resetWorkTimer() {
-      if(appState.timerRunning)advanceWorkTimerClock();bbQueueCurrentMinutes();
-      if(!appState.timerDemoFlow && appState.timerOwner && appState.timerTotalSeconds-appState.timerRemainingSeconds>=60 && !confirm('已经学习的时间尚未保存。建议点击「结束并保存已学时间」。确定要放弃并重置吗？'))return false;
+      if(!appState.timerDemoFlow && appState.timerOwner && appState.timerTotalSeconds-appState.timerRemainingSeconds>=60 && !confirm('已经学习的时间尚未保存。建议点击「结束并保存已学时间」。确定要放弃并重置吗？'))return;
       appState.bakeFromWakeBreak=false;
       clearInterval(appState.timerInterval);
       appState.timerRunning=false;
@@ -4991,6 +5167,7 @@ window.BREAD_BREAK_SUPABASE = {
       appState.timerMinutesSaved=0;
       appState._timerLastWallTs=0;
       appState.timerWaitingForBreak=false;
+      bbHideContinuousReminder();
       // Keep demo flag for resetting an active 8s/16s preview. For a new preset, it is cleared.
       appState.timerBreakPending=false;
       appState.timerBreakReturn=false;
@@ -5068,7 +5245,7 @@ window.BREAD_BREAK_SUPABASE = {
       try {
         stopCameraStream();
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          video: { facingMode:'user',width:{ideal:innerWidth<900?400:640},height:{ideal:innerWidth<900?300:480},frameRate:{ideal:innerWidth<900?16:24,max:30} },
           audio: false
         });
 
@@ -5116,8 +5293,18 @@ window.BREAD_BREAK_SUPABASE = {
         appState.cameraStream = null;
       }
       appState.cameraReady = false;
+      appState.poseWorking = false;
+      appState.stableFrames = 0;
+      appState.demoPoseActiveSamples = 0;
+      appState.demoLastMotionTs = 0;
+      appState.demoArmRaised = false;
+      appState.motionLevel = 0;
+      appState.prevFrameData = null;
       appState.latestPoseLandmarks = null;
       appState.lastPosePoints = null;
+      if(appState.poseLoopTimer)clearTimeout(appState.poseLoopTimer);
+      appState.poseGeneration=(appState.poseGeneration||0)+1;
+      appState.poseLoopActive=false;appState.poseBusy=false;
       clearPoseCanvas('setup-pose-canvas');
       clearPoseCanvas('baking-motion-canvas');
     }
@@ -5130,7 +5317,7 @@ window.BREAD_BREAK_SUPABASE = {
           locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
         });
         pose.setOptions({
-          modelComplexity: 1,
+          modelComplexity: window.matchMedia('(max-width: 900px)').matches ? 0 : 1,
           smoothLandmarks: true,
           enableSegmentation: false,
           minDetectionConfidence: 0.5,
@@ -5161,7 +5348,7 @@ window.BREAD_BREAK_SUPABASE = {
 
     function drawPoseSkeleton(canvasId, landmarks){
       const canvas=document.getElementById(canvasId); if(!canvas) return;
-      const rect=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+      const rect=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.25);
       const W=Math.max(1,Math.round(rect.width*dpr)), H=Math.max(1,Math.round(rect.height*dpr));
       if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
       const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
@@ -5177,7 +5364,7 @@ window.BREAD_BREAK_SUPABASE = {
       const conns=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
       const e=appState.motionLevel||0, act=e>=0.28;
       const col=act?'182,255,216':'255,240,205';
-      ctx.globalAlpha=alpha; ctx.lineCap='round'; ctx.shadowColor=`rgba(${col},0.9)`; ctx.shadowBlur=(8+16*Math.min(1,e))*dpr;
+      ctx.globalAlpha=alpha; ctx.lineCap='round'; ctx.shadowColor=`rgba(${col},0.9)`; ctx.shadowBlur=window.innerWidth<900?0:(6+8*Math.min(1,e))*dpr;
       ctx.strokeStyle=`rgba(${col},0.85)`; ctx.lineWidth=Math.max(2,W*0.007);
       conns.forEach(([i,j])=>{ if(!pts[i].ok||!pts[j].ok) return; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); });
       ctx.shadowBlur=0; ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=Math.max(1,W*0.0025);
@@ -5185,7 +5372,7 @@ window.BREAD_BREAK_SUPABASE = {
       conns.forEach(([i,j])=>{ if(!pts[i].ok||!pts[j].ok) return; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); });
       ctx.setLineDash([]);
       pts.forEach((q,i)=>{ if(!q.ok||(i>0&&i<11)||(i>16&&i<23)||i>28) return;
-        ctx.shadowColor=`rgba(${col},0.9)`; ctx.shadowBlur=10*dpr; ctx.fillStyle=`rgba(${col},0.98)`;
+        ctx.shadowColor=`rgba(${col},0.9)`; ctx.shadowBlur=window.innerWidth<900?0:5*dpr; ctx.fillStyle=`rgba(${col},0.98)`;
         ctx.beginPath(); ctx.arc(q.x,q.y,Math.max(3,W*0.011),0,Math.PI*2); ctx.fill(); });
       ctx.globalAlpha=1; ctx.shadowBlur=0;
     }
@@ -5209,11 +5396,38 @@ window.BREAD_BREAK_SUPABASE = {
           let rel=0,n=0;
           [13,14,15,16].forEach(i=>{ if(okPt(lm[i],0.6)&&prev.pts[i]&&prev.pts[i].ok){
             rel+=Math.hypot((lm[i].x-mid.x)-(prev.pts[i].x-pm.x),(lm[i].y-mid.y)-(prev.pts[i].y-pm.y))/sw; n++; }});
-          const raw=Math.max(0,(n?rel/n:0)+0.4*shift-0.005);
-          appState.poseMotion=(appState.poseMotion||0)*0.6+raw*0.4;
-          appState.motionLevel=Math.min(1,appState.poseMotion/0.04);
+          // Shoulder-relative arm motion dominates; full-frame camera shake counts weakly.
+          const raw=Math.max(0,(n?rel/n:0)+0.12*shift-0.007);
+          appState.poseMotion=(appState.poseMotion||0)*0.55+raw*0.45;
+          appState.motionLevel=Math.min(1,appState.poseMotion/0.038);
         }
       } else if(!good){ appState.poseMotion=(appState.poseMotion||0)*0.5; appState.motionLevel*=0.6; }
+      // Classroom demo: two checks are mandatory at the same time:
+      // (1) at least one visible wrist is raised to shoulder height;
+      // (2) the arm actually moves relative to the shoulders in fresh pose samples.
+      // Merely standing in view, lifting the phone, or pressing a button cannot bake.
+      const raised=(good && ((okPt(lm[15],0.6)&&lm[15].y<lm[11].y+0.055) ||
+                             (okPt(lm[16],0.6)&&lm[16].y<lm[12].y+0.055)));
+      appState.demoArmRaised=!!raised;
+      let armMovement=0;
+      if(raised && prev && prev.good){
+        const sw=Math.max(0.06,Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y));
+        const mid={x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2};
+        // A raised wrist is the primary control; shoulder movement by itself does not count.
+        for(const [w,sh] of [[15,11],[16,12]]){
+          if(okPt(lm[w],0.6) && okPt(lm[sh],0.6) && lm[w].y<lm[sh].y+0.055 && prev.pts[w]?.ok){
+            const dx=(lm[w].x-mid.x)-(prev.pts[w].x-prev.mid.x);
+            const dy=(lm[w].y-mid.y)-(prev.pts[w].y-prev.mid.y);
+            armMovement=Math.max(armMovement,Math.hypot(dx,dy)/sw);
+          }
+        }
+      }
+      // A 0.075-shoulder-width dead zone rejects camera noise and small natural sway.
+      const deliberate=stable && raised && armMovement>0.075;
+      appState.demoPoseActiveSamples=deliberate
+        ?Math.min(4,(appState.demoPoseActiveSamples||0)+1)
+        :Math.max(0,(appState.demoPoseActiveSamples||0)-2);
+      if(deliberate && appState.demoPoseActiveSamples>=2)appState.demoLastMotionTs=now;
       appState.lastPosePoints=lm?{good,mid:good?{x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2}:null,pts:lm.map(pt=>({x:pt.x,y:pt.y,ok:okPt(pt,0.6)}))}:null;
 
       if(appState.currentView==='camera'){
@@ -5225,33 +5439,33 @@ window.BREAD_BREAK_SUPABASE = {
           tx.className=stable?'text-xs text-emerald-300 font-medium':'text-xs text-amber-200/85 font-medium';
         }
         if(box) box.style.borderColor=stable?'#34d399':'';
-        drawPoseSkeleton('setup-pose-canvas',lm);
+        if(innerWidth>=900||now-(appState._lastSkelDraw||0)>180){appState._lastSkelDraw=now;drawPoseSkeleton('setup-pose-canvas',lm);}
       }
-      if(appState.currentView==='baking'&&!appState.isDemoMode) drawPoseSkeleton('baking-motion-canvas',lm);
+      if(appState.currentView==='baking'&&!appState.isDemoMode && (innerWidth>=900||now-(appState._lastSkelDraw||0)>180)){appState._lastSkelDraw=now;drawPoseSkeleton('baking-motion-canvas',lm);}
     }
 
     function startPoseLoop() {
       if (!appState.poseInitialized || appState.poseLoopActive) return;
-      appState.poseLoopActive = true;
-      const loop = async () => {
-        if (!appState.cameraReady || !appState.cameraStream) {
-          appState.poseLoopActive = false;
-          return;
-        }
-        const video = appState.currentView === 'baking' ? document.getElementById('baking-video') : document.getElementById('setup-video');
-        if (video && video.readyState >= 2 && appState.poseDetector && !appState.poseBusy) {
-          appState.poseBusy = true;
-          try {
-            await appState.poseDetector.send({image: video});
-          } catch(e) {
-            console.warn('Pose send failed', e);
-          } finally {
-            appState.poseBusy = false;
+      appState.poseLoopActive=true;
+      // A phone performs the same real pose inference, but at 6-7 FPS instead of
+      // competing with the browser's video compositor at 60 FPS.
+      const interval=innerWidth<900?155:95;
+      const generation=appState.poseGeneration||0;
+      const loop=async()=>{
+        if(generation!==(appState.poseGeneration||0))return;
+        if(!appState.cameraReady || !appState.cameraStream){appState.poseLoopActive=false;return;}
+        if(document.visibilityState==='visible' && appState.poseDetector && !appState.poseBusy){
+          const video=document.getElementById(appState.currentView==='baking'?'baking-video':'setup-video');
+          if(video&&video.readyState>=2){
+            appState.poseBusy=true;
+            try{await appState.poseDetector.send({image:video});}
+            catch(e){if(!appState._poseErrorLogged){console.warn('Pose inference problem',e);appState._poseErrorLogged=true;}}
+            finally{appState.poseBusy=false;}
           }
         }
-        requestAnimationFrame(loop);
+        if(generation===(appState.poseGeneration||0))appState.poseLoopTimer=setTimeout(loop,interval);
       };
-      requestAnimationFrame(loop);
+      void loop();
     }
 
     /**
@@ -5263,17 +5477,20 @@ window.BREAD_BREAK_SUPABASE = {
       if (appState._motionLoopActive) return;
       appState._motionLoopActive = true;
 
-      function analyze() {
+      let lastOptical=0;
+      function analyze(now) {
         if (!appState.cameraReady || !appState.cameraStream) {
           appState._motionLoopActive = false;
           return;
         }
 
+        if(document.visibilityState!=='visible'||now-lastOptical<220){setTimeout(()=>analyze(performance.now()),220);return;}
+        lastOptical=now;
         const activeVideo = appState.currentView === 'baking'
           ? document.getElementById('baking-video')
           : document.getElementById('setup-video');
 
-        if (appState.poseWorking && performance.now() - (appState.lastPoseTs||0) < 1500) { appState.prevFrameData = null; requestAnimationFrame(analyze); return; }
+        if (appState.poseWorking && performance.now() - (appState.lastPoseTs||0) < 1500) { appState.prevFrameData = null; setTimeout(()=>analyze(performance.now()),220); return; }
         if (activeVideo && activeVideo.readyState >= 2) {
           motionSampleCtx.drawImage(activeVideo, 0, 0, 64, 48);
           const frame = motionSampleCtx.getImageData(0, 0, 64, 48).data;
@@ -5317,41 +5534,81 @@ window.BREAD_BREAK_SUPABASE = {
           appState.prevFrameData = new Uint8ClampedArray(frame);
         }
 
-        requestAnimationFrame(analyze);
+        setTimeout(()=>analyze(performance.now()),220);
       }
-      requestAnimationFrame(analyze);
+      setTimeout(()=>analyze(performance.now()),220);
     }
 
     /* =====================================================================
      * 9. CORE 30-SECOND (10s + 10s + 10s) FREE-STRETCH BAKING ENGINE
      * ===================================================================== */
+    function bbRefreshCameraDemoUI(){
+      const on=!!bbDemoActive;
+      const show=(id,visible)=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!visible);};
+      show('bb-camera-demo-notice',on);
+      show('bb-camera-fallback-hold',!on);
+      const bake=document.getElementById('btn-start-real-baking');
+      if(bake)bake.textContent=on?bbCamDemoText('start') : bbCamDemoText('normalStart');
+      const t=document.getElementById('bb-bake-rule-title');
+      if(t)t.textContent=on?bbCamDemoText('rule8') : bbCamDemoText('rule30');
+      const d=document.getElementById('bb-bake-rule-description');
+      if(d)d.textContent=on?bbCamDemoText('guide8') : bbCamDemoText('guide30');
+      const n=document.getElementById('bb-camera-demo-notice');
+      if(n)n.textContent=bbCamDemoText('notice');
+    }
+    function bbCamDemoText(key){
+      const dict={
+        start:['🎬 开始10秒真实动作烘焙','🎬 Start 10s live camera baking','🎬 카메라로 실제 동작 10초 굽기'],
+        normalStart:['开始身体烘焙','Bake with your movement','몸을 움직여 굽기'],
+        rule8:['🎬 真实摄像头演示 · 累计10秒','🎬 Real camera demo · 10s of movement','🎬 실제 카메라 시연 · 움직임 10초'],
+        rule30:['💛 自由护腰舒展规则（共 30 秒）','💛 Move gently for 30 seconds','💛 편하게 몸 움직이기 · 총 30초'],
+        guide8:['肩膀和双手都要入镜。举起至少一只手，持续活动手臂，才能累计10秒烘焙。手臂放下或停止活动，进度立即暂停。无需录制或长按。','Keep both shoulders and hands in frame. Raise at least one hand and move your arms to bake for 10 active seconds. Lower your arms or stop moving and the oven pauses. No recording or holding buttons.','어깨와 양손이 카메라에 보이도록 하세요. 손을 하나 이상 들어 팔을 움직여야 실제 10초가 누적됩니다. 팔을 내리거나 멈추면 굽기가 중단돼요. 촬영 저장이나 길게 누르기는 필요 없어요.'],
+        guide30:['可以举手、活动肩膀或轻轻伸展上半身，不需要拍到腿脚。静止时烘焙暂停，累计活动 30 秒即可出炉。','Move your arms, shoulders, or upper body. The oven pauses when you stand still. Complete 30 seconds of actual movement.','팔이나 어깨 등 상반신을 편하게 움직이세요. 멈추면 오븐도 멈추고, 움직임 30초가 누적되면 빵이 완성돼요.'],
+        notice:['🎬 课堂演示：真实摄像头追踪身体，累计10秒运动才出炉。长按模拟和跳过阶段都已关闭。','🎬 Classroom demo: the camera tracks genuine body movement. Bake for 10 cumulative seconds. Hold simulation and skipping are disabled.','🎬 수업 시연: 카메라가 실제 신체 움직임을 인식해야 굽기가 진행돼요. 움직임 누적 10초가 필요하며, 길게 누르기와 건너뛰기는 사용할 수 없어요.'],
+        cameraWait:['📷 举起至少一只手并活动手臂；放下或停止活动就会暂停。','📷 Raise at least one hand and move your arm. The oven pauses when you lower it or stop moving.','📷 한 손 이상 들고 팔을 움직이세요. 팔을 내리거나 멈추면 오븐이 일시정지돼요.'],
+        cameraMove:['✓ 摄像头识别到身体动作 · 烘焙进行中','✓ Camera detected real movement · baking','✓ 카메라가 실제 움직임을 인식했어요 · 굽는 중'],
+        cameraAbsent:['⚠️ 摄像头或姿态模型没有识别到上半身，无法累积时间','⚠️ Camera/body tracking unavailable · no time is counted','⚠️ 카메라 또는 상반신 인식 실패 · 시간이 누적되지 않아요']
+      };
+      return (dict[key]||[key,key,key])[({zh:0,en:1,ko:2}[currentLanguage]??2)];
+    }
     function startBakingSession(useDemoMode) {
       // Browser autoplay policies: unlock sound synchronously with the Start button press.
       unlockAudio(); // user click unlocks native Web Audio on iOS
       bbRefreshSoundButton();
-      try { if (typeof Tone !== 'undefined') Tone.start().catch(()=>{}); } catch(e) {}
+      try { if (innerWidth>900 && typeof Tone !== 'undefined') Tone.start().catch(()=>{}); } catch(e) {}
+      // A classroom demonstration must be a real physical interaction.
+      if(bbDemoActive && useDemoMode){showToast(bbCamDemoText('cameraWait'));return;}
       if (!useDemoMode && !appState.cameraReady) {
         showToast(duoL('cameraNeedPermission'));
         return;
       }
-      if(bbSoundEnabled && typeof bbStartOvenHTMLAudio==='function')bbStartOvenHTMLAudio();
+      if(bbSoundEnabled && typeof bbPrimeOvenHTMLAudio==='function')bbPrimeOvenHTMLAudio();
 
       appState.isDemoMode = useDemoMode;
       appState.demoHolding = false;
       appState.bakingActive = true;
+      appState.bakingTotal = bbDemoActive ? 10 : 30;
       appState.bakingElapsed = 0;
       appState.lastTickTime = performance.now();
+      appState._lastBakePaint=0;
       appState._lastStageIdx = 0;
       appState._lastSparkTime = 0;
       appState._act = 0; appState.lightLevel = 0; appState._ovenOn = false;
+      appState.demoPoseActiveSamples=0;appState.demoLastMotionTs=0;appState.demoArmRaised=false;appState.lastPosePoints=null;appState.poseMotion=0;appState.motionLevel=0;
 
+      document.body.classList.add('bb-camera-active');
       navigateTo('baking');
 
       const bakingVideo = document.getElementById('baking-video');
       const demoPanel = document.getElementById('demo-hold-panel');
       const modePill = document.getElementById('baking-mode-pill');
       const skipStageBtn=document.querySelector('#view-baking button[onclick="skipCurrentStage()"]');
-      if(skipStageBtn) skipStageBtn.classList.toggle('hidden',!useDemoMode);
+      if(skipStageBtn) skipStageBtn.classList.toggle('hidden',!useDemoMode || bbDemoActive);
+      const bakeTime=document.getElementById('baking-time-remaining');if(bakeTime)bakeTime.textContent='00:'+String(appState.bakingTotal).padStart(2,'0');
+      for(let i=0;i<3;i++){
+        const d=document.getElementById('step-indicator-'+i);
+        if(d)d.textContent=(i+1)+'. '+['醒发唤醒','高温膨胀','焦香上色'][i]+' ('+(bbDemoActive?[3,4,3][i]:10)+'s)';
+      }
 
       if (useDemoMode) {
         bakingVideo.classList.add('hidden');
@@ -5363,7 +5620,7 @@ window.BREAD_BREAK_SUPABASE = {
         bakingVideo.classList.remove('hidden');
         bakingVideo.srcObject = appState.cameraStream;
         bakingVideo.play();
-        modePill.textContent = '● 自由舒展体感识别中';
+        modePill.textContent = bbDemoActive?bbCamDemoText('rule8'):'● 自由舒展体感识别中';
         modePill.className = 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold';
       }
 
@@ -5375,24 +5632,27 @@ window.BREAD_BREAK_SUPABASE = {
     }
 
     function getCurrentStageIndex(elapsed) {
-      if (elapsed < 10) return 0;
-      if (elapsed < 20) return 1;
+      if(bbDemoActive){if(elapsed<3)return 0;if(elapsed<7)return 1;return 2;} // 3s + 4s + 3s
+      const t=appState.bakingTotal||30;
+      if(elapsed<t/3)return 0;
+      if(elapsed<2*t/3)return 1;
       return 2;
     }
 
     function skipCurrentStage() {
-      if (!appState.bakingActive || !appState.isDemoMode) return;
+      if (!appState.bakingActive || !appState.isDemoMode || bbDemoActive) return;
       const idx = getCurrentStageIndex(appState.bakingElapsed);
-      if (idx === 0) appState.bakingElapsed = 10.05;
-      else if (idx === 1) appState.bakingElapsed = 20.05;
+      if (idx === 0) appState.bakingElapsed = appState.bakingTotal/3+0.05;
+      else if (idx === 1) appState.bakingElapsed = 2*appState.bakingTotal/3+0.05;
       else appState.bakingElapsed = appState.bakingTotal;
-      showToast('已跳过当前 10 秒阶段');
+      showToast('已跳过当前演示阶段');
     }
 
     function abortBaking() {
       OvenAudio.stop();
       if(typeof bbStopOvenHTMLAudio==='function')bbStopOvenHTMLAudio();
       appState.bakingActive = false;
+      document.body.classList.remove('bb-camera-active');
       cancelAnimationFrame(appState.bakingAnimFrame);
       stopCameraStream();
       navigateTo('home');
@@ -5411,11 +5671,15 @@ window.BREAD_BREAK_SUPABASE = {
       const ovenCanvas = document.getElementById('oven-bread-canvas');
       const motionOverlayCanvas = document.getElementById('baking-motion-canvas');
       const motionCtx = motionOverlayCanvas.getContext('2d');
+      if(window.innerWidth<900 && ovenCanvas.width>360){ovenCanvas.width=320;ovenCanvas.height=220;}
 
       function step(now) {
         if (!appState.bakingActive) return;
-
-        const dt = Math.min(0.1, (now - appState.lastTickTime) / 1000);
+        // UI/oven redraw at ~11fps saves significant CPU on iPhone;
+        // motion is continuously sampled by the separate camera pose loop.
+        if(now-(appState._lastBakePaint||0)<(innerWidth<900?170:92)){appState.bakingAnimFrame=requestAnimationFrame(step);return;}
+        appState._lastBakePaint=now;
+        const dt = Math.min(0.25, Math.max(0,(now - appState.lastTickTime) / 1000));
         appState.lastTickTime = now;
 
         // Effective energy (0..1): in real mode requires motionLevel >= 0.28 (standing still = 0 progress!)
@@ -5425,11 +5689,19 @@ window.BREAD_BREAK_SUPABASE = {
           : appState.motionLevel;
         // (activity needs 4 consecutive frames above threshold; standing still = no progress)
 
-        if (currentEnergy < 0.2) appState._act = 0;
-        else if (currentEnergy >= 0.28 && (!appState.poseWorking || appState.stableFrames >= 6)) appState._act = Math.min(12, (appState._act||0) + 1);
-        const isActivelyStretching = appState.isDemoMode
-          ? appState.demoHolding
-          : (appState._act >= 4);
+        if (currentEnergy < 0.18) appState._act = 0;
+        else if (currentEnergy >= 0.25 && (!appState.poseWorking || appState.stableFrames >= 6)) appState._act = Math.min(12, (appState._act||0) + 1);
+        const liveCameraBake=bbDemoActive && !appState.isDemoMode;
+        const freshPose=appState.cameraReady && appState.cameraStream &&
+          appState.cameraStream.getVideoTracks().some(t=>t.readyState==='live') &&
+          appState.poseWorking && appState.latestPoseLandmarks &&
+          appState.stableFrames>=6 && now-(appState.lastPoseTs||0)<460;
+        const genuineBodyMotion=!!(freshPose && appState.demoArmRaised &&
+          now-(appState.demoLastMotionTs||0)<380 &&
+          document.visibilityState==='visible');
+        const isActivelyStretching=liveCameraBake
+          ? genuineBodyMotion
+          : (appState.isDemoMode ? appState.demoHolding : appState._act >= 5);
 
         if (isActivelyStretching) {
           appState.bakingElapsed = Math.min(appState.bakingTotal, appState.bakingElapsed + dt);
@@ -5448,7 +5720,7 @@ window.BREAD_BREAK_SUPABASE = {
 
         // Update Stage Instructions & Step Dots
         const stage = STRETCH_STAGES[stageIdx];
-        document.getElementById('stretch-step-pill').textContent = stage.stepPill;
+        document.getElementById('stretch-step-pill').textContent = bbDemoActive?`阶段 ${stageIdx+1}/3 · 演示烘焙10秒`:stage.stepPill;
         document.getElementById('stretch-title').textContent = stage.title;
         document.getElementById('stretch-instruction').textContent = stage.instruction;
         document.getElementById('oven-stage-desc').textContent = stage.ovenDesc;
@@ -5465,7 +5737,7 @@ window.BREAD_BREAK_SUPABASE = {
         }
 
         // Update Energy Bar & Camera Glow Ring
-        const energyPct = Math.round(currentEnergy * 100);
+        const energyPct = Math.round((liveCameraBake ? (isActivelyStretching ? currentEnergy : 0) : currentEnergy) * 100);
         document.getElementById('live-energy-pct').textContent = `${energyPct}%`;
         document.getElementById('live-energy-bar').style.width = `${energyPct}%`;
 
@@ -5482,14 +5754,16 @@ window.BREAD_BREAK_SUPABASE = {
         const pulseDot = document.getElementById('oven-pulse-dot');
 
         if (isActivelyStretching) {
-          motionStatusEl.textContent = '🔥 烤箱暖起来啦！';
+          motionStatusEl.textContent = liveCameraBake ? bbCamDemoText('cameraMove') : '🔥 烤箱暖起来啦！';
           motionStatusEl.className = 'text-xs font-bold text-emerald-300';
           ovenFeedbackEl.textContent = progress > 0.65 ? '高温焦化上色，热气正在升腾...' : '面团正在大幅度膨胀鼓起！';
           pulseDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
         } else {
-          motionStatusEl.textContent = appState.isDemoMode ? '⏸ 按住按钮，给烤箱加点火候' : '⏸ 烤箱正等你加点火候～';
+          motionStatusEl.textContent = liveCameraBake
+            ? (freshPose ? bbCamDemoText('cameraWait') : bbCamDemoText('cameraAbsent'))
+            : (appState.isDemoMode ? '⏸ 按住按钮，给烤箱加点火候' : '⏸ 烤箱正等你加点火候～');
           motionStatusEl.className = 'text-xs font-bold text-amber-300/85';
-          ovenFeedbackEl.textContent = '叮！烤箱正在等你～';
+          ovenFeedbackEl.textContent = liveCameraBake ? (freshPose && !appState.demoArmRaised?'先举起手臂，再活动手臂让烤箱开始':'烤箱正等你活动双臂') : '烤箱正在等你～';
           pulseDot.className = 'w-2 h-2 rounded-full bg-amber-400/50';
         }
 
@@ -5505,10 +5779,9 @@ window.BREAD_BREAK_SUPABASE = {
         const lt = isActivelyStretching ? 1 : 0;
         appState.lightLevel = (appState.lightLevel||0) + (lt - (appState.lightLevel||0)) * Math.min(1, dt * (lt ? 4.5 : 1.4));
         const LL = appState.lightLevel;
-        if (isActivelyStretching && !appState._ovenOn) { appState._ovenOn = true; if(bbSoundEnabled)OvenAudio.start(); bbSizzle(); }
-        if(isActivelyStretching && bbSoundEnabled)bbSizzle();
-        if (!isActivelyStretching && appState._ovenOn && LL < 0.03) { appState._ovenOn = false; OvenAudio.stop(); }
-        if(bbSoundEnabled){OvenAudio.level(LL);if(typeof bbSetOvenHTMLLevel==='function')bbSetOvenHTMLLevel(LL);}
+        if (isActivelyStretching && !appState._ovenOn) { appState._ovenOn = true; if(bbSoundEnabled && innerWidth>900)OvenAudio.start(); }
+        if (!isActivelyStretching && appState._ovenOn && LL < 0.03) { appState._ovenOn = false; if(innerWidth>900)OvenAudio.stop(); }
+        if(bbSoundEnabled){if(innerWidth>900)OvenAudio.level(isActivelyStretching?LL:0); if(typeof bbSetOvenHTMLLevel==='function')bbSetOvenHTMLLevel(isActivelyStretching?LL:0);}
         const heatBars = document.getElementById('oven-bottom-heaters');
         if (heatBars) heatBars.style.setProperty('--heat', LL.toFixed(3));
         const spotLight = document.getElementById('oven-bread-spotlight');
@@ -5518,8 +5791,8 @@ window.BREAD_BREAK_SUPABASE = {
         warm.style.opacity = LL;
         const tube = document.getElementById('oven-heating-tube');
         tube.style.backgroundColor = `rgba(249, 115, 22, ${(0.06 + 0.94 * LL) * (0.38 + 0.62 * progress)})`;
-        tube.style.boxShadow = `0 0 ${28 * LL}px rgba(249,115,22,${LL})`;
-        ovenCanvas.style.filter = `brightness(${0.32 + 0.68 * LL})`;
+        if(innerWidth>=900)tube.style.boxShadow = `0 0 ${28 * LL}px rgba(249,115,22,${LL})`; else tube.style.boxShadow='none';
+        if(innerWidth>=900)ovenCanvas.style.filter = `brightness(${0.32 + 0.68 * LL})`; else ovenCanvas.style.filter='none';
 
         // Render Multi-Stage Bread Morphing + Live Steam inside the Oven
         drawBreadStage(ovenCanvas, appState.selectedBread, progress, false, true);
@@ -5536,11 +5809,14 @@ window.BREAD_BREAK_SUPABASE = {
     }
 
     function completeBakingSession() {
+      document.body.classList.remove('bb-camera-active');
       appState.bakingActive = false;
+      document.body.classList.remove('bb-camera-active');
       cancelAnimationFrame(appState.bakingAnimFrame);
       stopCameraStream();
       appState._ovenOn = false;
-      playWarmChime('ovenReady');
+      if(typeof bbStopOvenHTMLAudio==='function')bbStopOvenHTMLAudio();
+      if(innerWidth>=900)playWarmChime('ovenReady');
       if(typeof bbPlayBakedDing==='function')bbPlayBakedDing();
       else playDing();
 
@@ -5548,6 +5824,7 @@ window.BREAD_BREAK_SUPABASE = {
       document.getElementById('ready-subtitle').textContent =
         `${breadInfo.name}`;
       document.getElementById('ready-note-input').value = '';
+      const next=document.getElementById('bb-demo-next-btn');if(next)next.classList.toggle('hidden',!bbDemoActive);
       const label=document.getElementById('ready-note-label');
       const hint=document.getElementById('ready-note-hint');
       if(label)label.textContent=duoL('breadNoteLabel');
@@ -5577,6 +5854,8 @@ window.BREAD_BREAK_SUPABASE = {
         note: noteRaw
       };
 
+      // Demonstration bread stays on the result screen and is not added to the real collection.
+      if(bbDemoActive){appState.bakeFromWakeBreak=false;showToast('🎬 10秒烘焙完成！这是测试面包，不会保存到真实收藏。下一步可模拟20小时。');bbDemoGoInvites();return;}
       appState.collection.unshift(newEntry);
       appState.bakeFromWakeBreak=false;
       persistCollection();
@@ -5828,9 +6107,10 @@ window.BREAD_BREAK_SUPABASE = {
           row.appendChild(el); letters.push({el,delay:idx*0.14+(r?0.5:0),k:idx}); idx++;
         });
       });
-      const T={t0:performance.now(),pressT:-1e9,restart(){this.t0=performance.now();}};
+      const T={t0:performance.now(),pressT:-1e9,lastDraw:0,restart(){this.t0=performance.now();}};
       (function frame(now){
-        if(host.offsetParent!==null){
+        if(host.offsetParent!==null && now-T.lastDraw>(innerWidth<900?80:33)){
+          T.lastDraw=now;
           const t=(now-T.t0)/1000, press=Math.max(0,1-(now-T.pressT)/380), pr=press*Math.sin(press*Math.PI);
           letters.forEach(o=>{
             const p=Math.min(1,Math.max(0,(t-o.delay-0.3)/2.4));
@@ -5851,7 +6131,7 @@ window.BREAD_BREAK_SUPABASE = {
     }
     const __coverTitle=makeTitle('bb-title',['BREAD','BREAK!']);
     window.__wt=makeTitle('bb-title2',['BREAD','BREAK!']);
-    function bbPress(){ if(__coverTitle) __coverTitle.pressT=performance.now(); try{OvenAudio.init();}catch(e){} setTimeout(()=>{ enterBakery(); },320); }
+    function bbPress(){ if(__coverTitle) __coverTitle.pressT=performance.now(); if(innerWidth>900)try{OvenAudio.init();}catch(e){} setTimeout(()=>{ enterBakery(); },260); }
 
     /* ===== Ambient winter-window background: warm glow, street lamps, snow ===== */
     (function(){
@@ -5861,7 +6141,12 @@ window.BREAD_BREAK_SUPABASE = {
       let W,H,flakes=[]; function size(){W=c.width=innerWidth;H=c.height=innerHeight;
         flakes=Array.from({length:Math.round(W*H/16000)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.2+.6,v:Math.random()*.6+.25,p:Math.random()*6}));}
       size(); addEventListener('resize',size);
+      let lastAmbientDraw=0;
       (function f(t){
+        if(document.visibilityState!=='visible'||appState.currentView==='baking'||appState.currentView==='camera'||t-lastAmbientDraw<(innerWidth<900?130:58)){
+          requestAnimationFrame(f);return;
+        }
+        lastAmbientDraw=t;
         g.clearRect(0,0,W,H);
         let gr=g.createLinearGradient(0,0,0,H); const dy=window.appMode==='day'; gr.addColorStop(0,dy?'#f8ead3':'#2a1810'); gr.addColorStop(.55,dy?'#efd9b8':'#1e130c'); gr.addColorStop(1,dy?'#e2c69b':'#120a06');
         g.fillStyle=gr; g.fillRect(0,0,W,H);
@@ -5916,7 +6201,7 @@ window.BREAD_BREAK_SUPABASE = {
     /* ===== Oven sound: phone-compatible Web Audio fallback, one click unlocked ===== */
     let bbSoundEnabled=localStorage.getItem('bb_oven_sound')!=='off';
     let bbLastSizzle=0;
-    function bbToggleOvenSound(){bbSoundEnabled=!bbSoundEnabled;localStorage.setItem('bb_oven_sound',bbSoundEnabled?'on':'off');bbRefreshSoundButton();if(!bbSoundEnabled){OvenAudio.stop();bbStopOvenHTMLAudio();}else{unlockAudio();if(appState.bakingActive)bbStartOvenHTMLAudio();}}
+    function bbToggleOvenSound(){bbSoundEnabled=!bbSoundEnabled;localStorage.setItem('bb_oven_sound',bbSoundEnabled?'on':'off');bbRefreshSoundButton();if(!bbSoundEnabled){OvenAudio.stop();bbStopOvenHTMLAudio();}else{unlockAudio();if(appState.bakingActive)bbPrimeOvenHTMLAudio();}}
     function bbRefreshSoundButton(){const el=document.getElementById('bb-sound-toggle');if(el)el.textContent=bbSoundEnabled?'🔊 烘焙音效：开':'🔇 烘焙音效：关';}
     function bbSizzle(){
       if(!bbSoundEnabled)return;
@@ -5950,54 +6235,120 @@ window.BREAD_BREAK_SUPABASE = {
     const bbIsIOSAudio=/iPhone|iPad|iPod/.test(navigator.userAgent);
     const bbOvenMedia=new Audio('/bb-oven-loop.wav');
     bbOvenMedia.preload='auto';bbOvenMedia.loop=true;bbOvenMedia.playsInline=true;
-    bbOvenMedia.volume=.035;
+    bbOvenMedia.volume=1;
     const bbDingMedia=new Audio('/bb-ding.wav');
     bbDingMedia.preload='auto';bbDingMedia.playsInline=true;
     function bbSoundHint(t){const e=document.getElementById('bb-sound-hint');if(e)e.textContent=t;}
     function bbPrepareAudioSession(){
       try{if(navigator.audioSession && 'type' in navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
     }
-    function bbStartOvenHTMLAudio(){
-      if(!bbSoundEnabled)return;
+    // IMPORTANT: HTMLMediaElement.volume is ignored on some iOS WebKit versions.
+    // Route the asset through a Web Audio GainNode, which is always 0 until
+    // the actual raised-arm motion detector approves the next frame.
+    let bbOvenSource=null, bbOvenGain=null;
+    let bbOvenBuffer=null,bbDingBuffer=null,bbOvenBufferSource=null,bbOvenBufferGain=null;
+    async function bbPreloadAudioBuffers(){
       try{
-        bbPrepareAudioSession();
-        if(!bbOvenMedia.src.endsWith('bb-oven-loop.wav'))bbOvenMedia.src='/bb-oven-loop.wav';
-        bbOvenMedia.loop=true;
-        bbOvenMedia.volume=.035;
-        const promise=bbOvenMedia.play();
-        promise?.then(()=>bbSoundHint('烤箱音效已准备；身体活动时会更明显。'))
-          .catch(e=>{console.warn('Oven audio not allowed',e?.name);bbSoundHint('手机暂时阻止音效：点「测试叮声」，并检查静音开关和媒体音量。');});
-      }catch(e){bbSoundHint('音效未启动，请检查手机声音设置。');}
+        if(!__ac)__ac=new (window.AudioContext||window.webkitAudioContext)();
+        const load=async path=>{const r=await fetch(path,{cache:'force-cache'});if(!r.ok)throw Error(path);return await __ac.decodeAudioData(await r.arrayBuffer());};
+        const [oven,ding]=await Promise.all([load('/bb-oven-loop.wav'),load('/bb-ding.wav')]);
+        bbOvenBuffer=oven;bbDingBuffer=ding;
+        // If decoding finished after the start tap, switch to the buffer source
+        // without waiting for a second gesture, with gain still at zero.
+        if(appState.bakingActive && __ac?.state==='running' && bbStartOvenBuffer()){
+          if(bbOvenGain)bbOvenGain.gain.value=0;
+        }
+      }catch(e){console.info('Audio buffer unavailable, using media fallback',e?.message||e);}
     }
+    // Non-blocking prefetch. The AudioContext is RESUMED from the Start Baking tap.
+    void bbPreloadAudioBuffers();
+    function bbStartOvenBuffer(){
+      if(!bbSoundEnabled||!bbOvenBuffer||!__ac||__ac.state!=='running')return false;
+      if(bbOvenBufferSource)return true;
+      try{
+        bbOvenBufferGain=__ac.createGain();bbOvenBufferGain.gain.value=0;
+        bbOvenBufferGain.connect(__ac.destination);
+        bbOvenBufferSource=__ac.createBufferSource();
+        bbOvenBufferSource.buffer=bbOvenBuffer;bbOvenBufferSource.loop=true;
+        bbOvenBufferSource.connect(bbOvenBufferGain);
+        bbOvenBufferSource.start(0);
+        bbOvenBufferSource.onended=()=>{bbOvenBufferSource=null;};
+        return true;
+      }catch(e){bbOvenBufferSource=null;console.warn('Audio buffer start failed',e);return false;}
+    }
+    function bbPrepareOvenMediaGraph(){
+      if(!bbSoundEnabled)return false;
+      unlockAudio();bbPrepareAudioSession();
+      if(!__ac)return false;
+      try{
+        if(!bbOvenSource){
+          bbOvenSource=__ac.createMediaElementSource(bbOvenMedia);
+          bbOvenGain=__ac.createGain();bbOvenGain.gain.value=0;
+          bbOvenSource.connect(bbOvenGain);bbOvenGain.connect(__ac.destination);
+          bbOvenMedia.volume=1;
+        }
+        return true;
+      }catch(e){console.warn('Silent oven media route unavailable',e?.name);return false;}
+    }
+    function bbPrimeOvenHTMLAudio(){
+      if(!bbSoundEnabled)return;
+      bbPrepareAudioSession();unlockAudio();
+      // Prefer decoded Web Audio for iOS. It stays silent until a real pose passes.
+      if(bbStartOvenBuffer())return;
+      // Audio may have decoded AFTER the user tapped. Resume WebAudio once and
+      // upgrade to its buffer on the next microtask without replaying sounds.
+      if(bbOvenBuffer&&__ac?.state==='suspended')void __ac.resume().then(()=>{if(appState.bakingActive)bbStartOvenBuffer();});
+      if(!bbPrepareOvenMediaGraph())return;
+      bbSetOvenHTMLLevel(0);
+      if(bbOvenMedia.paused){
+        const promise=bbOvenMedia.play();
+        promise?.catch(e=>{console.warn('Media fallback blocked',e?.name);bbSoundHint(({zh:'⚠️ 手机阻止了音频，请点「测试烤箱声」，并检查媒体音量。',en:'⚠️ Audio blocked. Tap Test oven sound and check media volume.',ko:'⚠️ 오디오가 차단됐어요. 오븐 소리 테스트를 누르고 미디어 음량을 확인하세요.'})[currentLanguage]);});
+      }
+    }
+    function bbStartOvenHTMLAudio(){bbPrimeOvenHTMLAudio();}
     function bbSetOvenHTMLLevel(level){
-      if(!bbSoundEnabled || bbOvenMedia.paused)return;
-      bbOvenMedia.volume=Math.min(.8, .035+Math.max(0,Number(level)||0)*.68);
+      const target=bbSoundEnabled?Math.min(.82,Math.max(0,Number(level)||0)*.82):0;
+      if(bbOvenBufferGain&&__ac){try{bbOvenBufferGain.gain.setTargetAtTime(target,__ac.currentTime,.06);}catch(e){bbOvenBufferGain.gain.value=target;}}
+      if(bbOvenGain&&__ac){const mediaLevel=bbOvenBufferSource?0:target;
+        try{bbOvenGain.gain.setTargetAtTime(mediaLevel,__ac.currentTime,.06);}catch(e){bbOvenGain.gain.value=mediaLevel;}}
     }
     function bbStopOvenHTMLAudio(){
+      bbSetOvenHTMLLevel(0);
+      if(bbOvenBufferSource){try{bbOvenBufferSource.stop();}catch(e){}bbOvenBufferSource=null;}
+      if(bbOvenBufferGain){try{bbOvenBufferGain.disconnect();}catch(e){}bbOvenBufferGain=null;}
       try{bbOvenMedia.pause();bbOvenMedia.currentTime=0;}catch(e){}
     }
     async function bbPlayMediaDing(){
+      if(__ac?.state==='running'&&bbDingBuffer){
+        try{const src=__ac.createBufferSource();src.buffer=bbDingBuffer;const gain=__ac.createGain();gain.gain.value=.9;src.connect(gain).connect(__ac.destination);src.start(0);src.onended=()=>gain.disconnect();return true;}
+        catch(e){console.warn('Decoded ding failed',e);}
+      }
       bbDingMedia.currentTime=0;bbDingMedia.volume=1;
       try{await bbDingMedia.play();return true;}
       catch(e){console.warn('iOS ding playback refused:',e?.name);return false;}
     }
     function bbPlayBakedDing(){
-      if(!bbSoundEnabled){bbStopOvenHTMLAudio();return;}
-      // Reuse the media element already unlocked by the user's Start Baking tap.
-      try{
-        bbPrepareAudioSession();
-        bbOvenMedia.pause();bbOvenMedia.src='/bb-ding.wav';bbOvenMedia.loop=false;
-        bbOvenMedia.volume=1;bbOvenMedia.currentTime=0;
-        const play=bbOvenMedia.play();
-        play?.catch(e=>{console.warn('Baked ding blocked:',e?.name);playDing();
-          bbSoundHint('出炉叮声被系统限制；请检查静音模式或尝试测试叮声。');});
-      }catch(e){playDing();}
+      bbStopOvenHTMLAudio();if(!bbSoundEnabled)return;bbPrepareAudioSession();
+      void bbPlayMediaDing().then(ok=>{if(!ok){if(__ac?.state==='running')try{playDing();}catch(e){}bbSoundHint(({zh:'⚠️ 系统可能限制了叮声；检查手机音量、静音模式。',en:'⚠️ Ding may be blocked. Check media volume and silent mode.',ko:'⚠️ 완료 알림음이 차단될 수 있어요. 음량과 무음 모드를 확인하세요.'})[currentLanguage]);}});
     }
     function bbPlayWakeChime(){
       if(!bbSoundEnabled)return;
       // This only works while the page is active; locked-screen sound comes
       // from Apple's system notification, not from JavaScript audio.
       void bbPlayMediaDing().then(ok=>{if(!ok)playDing();});
+    }
+    let bbOvenTestStop=null;
+    function bbTestOvenSound(){
+      if(!bbSoundEnabled){bbSoundHint('烘焙音效已关闭，请先打开「烘焙音效：开」。');return;}
+      unlockAudio();bbPrepareAudioSession();
+      if(bbOvenTestStop)clearTimeout(bbOvenTestStop);
+      bbStartOvenHTMLAudio();
+      bbSetOvenHTMLLevel(.82);
+      bbSoundHint('正在播放2秒烤箱声音，请检查媒体音量和静音模式。');
+      bbOvenTestStop=setTimeout(()=>{
+        if(!appState.bakingActive)bbStopOvenHTMLAudio();
+        bbOvenTestStop=null;
+      },2100);
     }
     function bbTestSound(){
       unlockAudio();
@@ -6142,6 +6493,10 @@ window.BREAD_BREAK_SUPABASE = {
       wake120:['Wake Break · 第60分钟和第120分钟提醒','Wake Break · reminders at 60 and 120 minutes','Wake Break · 60분, 120분에 쉬기'],
       wakeDemoSchedule:['Wake Break · 8秒提醒 + 8秒结束（演示，不累计）','Wake Break · preview at 8s and finish at 16s (no study credit)','Wake Break · 8초 시연 후 16초 종료 (공부 시간 미반영)'],
       wakeDemoNotCount:['课堂演示模式，不计入20小时学习记录','Classroom preview does not add real study time','수업 시연 모드이며 실제 공부 시간에 포함되지 않아요'],
+      wakeContinueTitle:['🥐 到休息提醒时间啦！','🥐 Time for a movement break!','🥐 잠깐 몸을 움직일 시간이 됐어요!'],
+      wakeContinueDesc:['计时仍在继续。你可以先完成手头的工作，再决定何时休息。','The timer is still running. Finish what you are doing before choosing a break.','타이머는 계속 기록 중이에요. 하던 일을 끝낸 뒤 쉬어도 괜찮아요.'],
+      wakeContinueBake:['🥐 现在去烘焙休息','🥐 Pause & bake','🥐 잠시 멈추고 빵 굽기'],
+      wakeContinueLater:['继续学习（不暂停）','Keep studying (no pause)','계속 공부하기 (멈추지 않음)'],
       wakePauseTitle:['叮咚！面包等着被烤熟啦！🥐','Ding-dong! Your bread is waiting for the oven! 🥐','띵동! 빵이 구워지기를 기다리고 있어요! 🥐'],
       wakePauseDesc:['','',''],
       wakeFinishTitle:['叮咚！面包等着被烤熟啦！🥐','Ding-dong! Your bread is waiting for the oven! 🥐','띵동! 빵이 구워지기를 기다리고 있어요! 🥐'],
@@ -6214,8 +6569,268 @@ window.BREAD_BREAK_SUPABASE = {
     let duoPreviewStage='choose';
     let duoPreviewWishId='';
     const BB_CFG=window.BREAD_BREAK_SUPABASE||{};
-    const duoCloud={enabled:!!(BB_CFG.url&&BB_CFG.publishableKey),api:null,user:null,role:null,ready:false,channel:null,loading:false,refreshJob:0,chatReady:false};
-    function duoSave(){if(duoCloud.enabled)return true;try{localStorage.setItem(DUO_STORE_KEY,JSON.stringify(duoState));return true;}catch(e){showToast(duoL('noSave'));return false;}}
+    // A private, high-entropy review URL opens the *real* app read-only.
+    // The access token is supplied only in the review URL, never embedded in this public source.
+    const bbReviewToken=new URLSearchParams(location.search).get('review')||'';
+    const bbTeacherMode=/^[A-Za-z0-9_-]{40,80}$/.test(bbReviewToken);
+    const duoCloud={enabled:!bbTeacherMode&&!!(BB_CFG.url&&BB_CFG.publishableKey),api:null,user:null,role:null,ready:false,channel:null,loading:false,refreshJob:0,chatReady:false};
+    // Full classroom demonstration: session flag only, never modifies bb_sessions.
+    let bbDemoActive=sessionStorage.getItem('bb_classroom_mode')==='1'; // Reviewer defaults to the same formal app; classroom demo is optional.
+    let bbDemoInboxOnly=false; // allow viewing a received demo invitation without changing a real running timer
+    const bbDemoState={progress:[],invites:[],ready:false,busy:false,lastIncomingKey:'',pollTimer:null};
+    const bbDemoLimit=1200;
+    function bbOpenTeacherPreview(){
+      const promptText=({zh:'请输入教授查看链接中的访问码（只有收到分享链接的教授才需要）',en:'Enter the review access code',ko:'교수님 확인용 접근 코드를 입력하세요'})[currentLanguage];
+      const code=(prompt(promptText)||'').trim();
+      if(/^[A-Za-z0-9_-]{40,80}$/.test(code))location.assign(location.pathname+'?review='+encodeURIComponent(code));
+    }
+    if(bbTeacherMode){
+      duoCloud.members=[{user_id:'review-me',member_role:'me'},{user_id:'review-friend',member_role:'friend'}];
+      duoCloud.user={id:'review-me'};
+      duoState.active='me';
+      // Real records are fetched from the server. No sample records are inserted.
+      duoState.sessions=[];duoState.wishes=[];duoState.invites=[];duoState.chat=[];
+    }
+    async function bbReviewLoad(){
+      if(!bbTeacherMode)return;
+      if(!window.supabase?.createClient){
+        duoCloudAuthGate(true,({zh:'无法连接记录服务，请检查网络',en:'Could not load Supabase',ko:'기록 서버에 연결할 수 없습니다'})[currentLanguage]);return;
+      }
+      try{
+        const api=window.supabase.createClient(BB_CFG.url,BB_CFG.publishableKey,
+          {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+        const {data,error}=await api.rpc('bb_review_snapshot',{p_token:bbReviewToken});
+        if(error)throw error;
+        if(!data || !Array.isArray(data.sessions)||!Array.isArray(data.wishes))throw new Error('Review data unavailable');
+        duoState.sessions=data.sessions;
+        duoState.wishes=data.wishes;
+        duoState.invites=Array.isArray(data.invites)?data.invites:[];
+        duoState.chat=Array.isArray(data.chat)?data.chat:[];
+        duoRender();bbDemoRender();duoCloudAuthGate(false);
+      }catch(e){
+        console.warn('Read-only review failed:',e);
+        duoCloudAuthGate(true,({zh:'链接未生效，或数据库查看权限尚未配置。请联系作品作者。',en:'The review link is invalid or not yet enabled. Contact the author.',ko:'확인 링크가 만료되었거나 아직 설정되지 않았습니다. 제작자에게 문의해 주세요.'})[currentLanguage]);
+      }
+    }
+    function bbReviewerReadOnly(){
+      if(!bbTeacherMode)return false;
+      showToast(({zh:'教授只读查看：原始记录不会被修改。课堂演示功能可以正常体验。',en:'Read-only review: records cannot be changed. The classroom demo is available.',ko:'읽기 전용 확인: 원본 기록은 수정되지 않습니다. 수업 시연은 사용할 수 있습니다.'})[currentLanguage]);
+      return true;
+    }
+    function bbTeacherSwitchSide(){
+      if(!bbTeacherMode)return;
+      duoState.active=duoState.active==='me'?'friend':'me';
+      duoCloud.user={id:duoState.active==='me'?'teacher-demo-me':'teacher-demo-friend'};
+      bbDemoRender();duoRender();
+    }
+    function bbTeacherStrings(){
+      if(!bbTeacherMode)return;
+      const d={
+        zh:['🎓 教授查看正式版 · 返回登录','🎓 正式 BREAD BREAK! · 正在查看真实学习记录、咖啡厅和邀请（只读）。可以体验8秒学习与10秒摄像头烘焙；课堂模拟邀请不会修改真实记录。','⇄ 查看两位成员的真实记录'],
+        en:['🎓 Read-only live app · Sign in','🎓 BREAD BREAK! live data: authentic study logs, cafés and invitations, read-only. Try the 8-second timer and 10-second camera baking; classroom invitations remain simulated.','⇄ Switch between the two real members'],
+        ko:['🎓 실제 앱 읽기 전용 · 로그인','🎓 BREAD BREAK! 실제 공부 기록, 카페, 초대장을 읽기 전용으로 확인합니다. 8초 공부와 실제 카메라 10초 굽기도 체험할 수 있으며 시연 초대장은 실제 기록을 수정하지 않습니다.','⇄ 두 사람의 실제 기록 전환']
+      }[currentLanguage]||[];
+      const exit=document.getElementById('bb-teacher-exit');if(exit){exit.classList.remove('hidden');exit.textContent=d[0];}
+      const caption=document.getElementById('bb-teacher-caption');if(caption){caption.classList.remove('hidden');caption.textContent=d[1];}
+      const toggle=document.getElementById('bb-teacher-switch');if(toggle){toggle.classList.remove('hidden');toggle.textContent=d[2];}
+    }
+    function bbTeacherGateLanguage(){
+      const gateBtn=document.getElementById('bb-teacher-gate');if(!gateBtn)return;
+      gateBtn.textContent=({zh:'🎓 教授查看正式版（需访问码）',en:'🎓 Read-only review (access code)',ko:'🎓 교수님 실제 앱 확인 (접근 코드)'})[currentLanguage];
+    }
+    function bbDemoBegin(){
+      if(!appState.timerDemoFlow && appState.timerOwner &&
+         (appState.timerRunning || appState.timerTotalSeconds-appState.timerRemainingSeconds>=60)){
+        showToast('请先点击「结束并保存已学时间」后再开始课堂演示，避免丢失真实学习时间');return;
+      }
+      selectTimerDemo();
+      bbDemoActive=true;sessionStorage.setItem('bb_classroom_mode','1');
+      navigateTo('timer');bbDemoRender();
+      showToast('🎬 测试已开启。点击开始计时：8秒后烘焙；不计真实学习时间。');
+    }
+    function bbDemoExit(){
+      if(appState.timerRunning&&appState.timerDemoFlow){clearInterval(appState.timerInterval);appState.timerRunning=false;}
+      if(appState.bakingActive){abortBaking();}
+      bbDemoActive=false;bbDemoInboxOnly=false;sessionStorage.removeItem('bb_classroom_mode');
+      if(appState.timerDemoFlow)selectTimerMinutes(40);
+      appState.bakingTotal=30;
+      bbDemoRender();duoRender();showToast('已退出测试模式。真实学习时间与收藏保持不变。');
+    }
+    function bbDemoGoInvites(){
+      const realSessionActive=appState.timerRunning&&!appState.timerDemoFlow ||
+        (appState.timerOwner&&!appState.timerDemoFlow&&appState.timerRemainingSeconds<appState.timerTotalSeconds);
+      if(realSessionActive)bbDemoInboxOnly=true;
+      else{bbDemoActive=true;sessionStorage.setItem('bb_classroom_mode','1');bbDemoInboxOnly=false;}
+      navigateTo('wishes');bbDemoRender();void bbDemoLoad(true);
+      const panel=document.getElementById('bb-classroom-invite');
+      if(panel)panel.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+    function bbDemoProgressOf(who){
+      const member=duoCloud.members?.find(m=>m.member_role===who);
+      return bbDemoState.progress.find(p=>p.user_id===member?.user_id&&p.week_start===duoWeekKey(Date.now()))?.demo_minutes||0;
+    }
+    function bbDemoRender(){
+      const hint=document.getElementById('bb-demo-current-state');
+      if(hint)hint.textContent=bbDemoActive ? ({zh:'● 演示模式：8秒学习、10秒动作烘焙，不计正式数据',en:'● DEMO: 8s study + 10s camera baking (not counted)',ko:'● 시연 모드: 8초 공부 + 10초 동작 굽기 (실제 기록 제외)'})[currentLanguage] : ({zh:'○ 正式模式：正常计时与30秒烘焙',en:'○ Normal mode: study timer + 30s baking',ko:'○ 정식 모드: 공부 타이머 + 30초 굽기'})[currentLanguage];
+      const classroomPanel=document.getElementById('bb-classroom-invite');if(classroomPanel)classroomPanel.classList.toggle('hidden',!(bbDemoActive||bbDemoInboxOnly));
+      const next=document.getElementById('bb-demo-next-btn');
+      if(next)next.classList.toggle('hidden',!bbDemoActive);
+      const me=duoState.active, friend=me==='me'?'friend':'me';
+      const mine=bbDemoProgressOf(me),theirs=bbDemoProgressOf(friend);
+      const progress=document.getElementById('bb-demo-progress');
+      if(progress)progress.innerHTML=`<div class="flex justify-between gap-2"><span>${({zh:"我 · 模拟",en:"Me · demo",ko:"나 · 시연"})[currentLanguage]}</span><strong>${mine>=bbDemoLimit?'20h ✓':'0h'}</strong></div><div class="flex justify-between gap-2 mt-2"><span>${({zh:"朋友 · 模拟",en:"Friend · demo",ko:"친구 · 시연"})[currentLanguage]}</span><strong>${theirs>=bbDemoLimit?'20h ✓':'0h'}</strong></div><p class="text-[11px] text-amber-300 mt-2">${({zh:"正式学习记录不受影响 · 两个人的测试进度各自独立",en:"Real study time is unchanged · each demo tally is separate",ko:"실제 공부 기록 유지 · 테스트 시간은 각자 별도 기록"})[currentLanguage]}</p>`;
+      const select=document.getElementById('bb-demo-cafe');
+      if(select){
+        const old=select.value;
+        const owned=duoState.wishes.filter(w=>w.author===duoState.active);
+        select.innerHTML=owned.length?owned.map(w=>`<option value="${duoEsc(w.id)}">${duoEsc(w.name)}</option>`).join(''):`<option value="">${({zh:'请先添加咖啡心愿卡',en:'Add a café wish card first',ko:'먼저 카페 위시카드를 추가해 주세요'})[currentLanguage]}</option>`;
+        if(owned.some(w=>w.id===old))select.value=old;
+      }
+      const list=document.getElementById('bb-demo-inbox');
+      if(list){
+        const mineInv=bbDemoState.invites.slice(0,15);
+        list.innerHTML=mineInv.length?mineInv.map(v=>{
+          const incoming=v.recipient_id===duoCloud.user?.id,meReached=bbDemoProgressOf(me)>=bbDemoLimit,friendReached=bbDemoProgressOf(friend)>=bbDemoLimit;
+          const unlocked=v.status==='accepted'&&meReached&&friendReached&&v.week_start===duoWeekKey(Date.now());
+          const status=v.status==='accepted'?({zh:'✓ 已接受',en:'✓ Accepted',ko:'✓ 수락함'})[currentLanguage]:v.status==='later'?({zh:'稍后再说',en:'Maybe later',ko:'나중에'})[currentLanguage]:({zh:'⌛ 等待回复',en:'⌛ Waiting for reply',ko:'⌛ 답장 기다리는 중'})[currentLanguage];
+          const inboxText=incoming?({zh:'收到朋友的测试邀请',en:'Invitation from friend',ko:'친구에게 받은 테스트 초대'})[currentLanguage]:({zh:'我发出的测试邀请',en:'Test invitation I sent',ko:'내가 보낸 테스트 초대'})[currentLanguage];
+          const goalText=unlocked?({zh:'· ☕ 双方模拟20h，Dating Break 解锁',en:'· ☕ Both simulated 20h · Dating Break unlocked',ko:'· ☕ 두 사람 모두 20시간 달성 · Dating Break 해제'})[currentLanguage]:v.status==='accepted'?({zh:'· 🔒 等双方模拟20h',en:'· 🔒 Waiting for both 20h goals',ko:'· 🔒 두 사람 모두 20시간 달성 대기'})[currentLanguage]:'';
+          const acceptText=({zh:'接受邀请',en:'Accept invitation',ko:'초대 수락'})[currentLanguage];
+          const laterText=({zh:'稍后再说',en:'Maybe later',ko:'나중에'})[currentLanguage];
+          const safe=JSON.stringify(v.id).replace(/</g,'\u003c');
+          return `<div class="rounded-xl bg-[#fff0d7] text-[#3c2719] p-3 border border-[#d7b88d]">
+              <div class="text-xs font-black">💌 ${inboxText} · DEMO</div>
+              <div class="font-black mt-1" data-user-content>${duoEsc(v.cafe_name)}</div>
+              <div class="text-xs mt-1" data-user-content>📍 ${duoEsc(v.cafe_address)}</div>
+              <div class="text-xs mt-2 font-bold">${status} ${goalText}</div>
+              ${incoming&&v.status==='pending'?`<div class="flex flex-wrap gap-2 mt-3"><button type="button" class="duo-dark" onclick='bbDemoReply(${safe},"accepted")'>${acceptText}</button><button type="button" class="duo-dark" onclick='bbDemoReply(${safe},"later")'>${laterText}</button></div>`:''}
+              ${v.status==='accepted'?`<div class="mt-3 pt-3 border-t border-[#cda678]"><p class="text-xs font-bold mb-2">💬 ${duoEsc(duoL('chatTitle'))}</p><div class="flex flex-wrap gap-1.5"><button type="button" onclick="duoChatSend('wait')" class="text-[11px] px-2.5 py-2 rounded-lg bg-[#fff9ef] border border-[#c6a27a]">${duoEsc(duoL('chatWait'))}</button><button type="button" onclick="duoChatSend('hurry')" class="text-[11px] px-2.5 py-2 rounded-lg bg-[#fff9ef] border border-[#c6a27a]">${duoEsc(duoL('chatHurry'))}</button><button type="button" onclick="duoChatSend('cheer')" class="text-[11px] px-2.5 py-2 rounded-lg bg-[#fff9ef] border border-[#c6a27a]">${duoEsc(duoL('chatCheer'))}</button></div><p class="text-[10px] mt-2 text-[#866449]">${({zh:'小纸条会真正同步给对方，不增加学习时间。',en:'Notes sync to your friend; no study minutes are added.',ko:'쪽지는 실제로 친구에게 전달되며 공부 시간은 늘어나지 않아요.'})[currentLanguage]}</p></div>`:''}
+              ${v.status==='accepted'&&(duoState.chat||[]).length?`<div class="mt-2 text-xs text-[#684932]">💌 ${duoEsc(duoName((duoState.chat||[])[0].sender))}: ${duoEsc(duoChatLabel((duoState.chat||[])[0].code))}</div>`:''}
+            </div>`;
+        }).join(''):`<p class="text-xs text-amber-200/75">${({zh:'暂无测试邀请。两位成员登录后可跨手机收发。',en:'No test invitations. Signed-in members can exchange them across phones.',ko:'아직 테스트 초대가 없어요. 로그인한 두 사용자는 휴대폰끼리 주고받을 수 있어요.'})[currentLanguage]}</p>`;
+      }
+      const notice=document.getElementById('bb-demo-home-invite-notice');
+      if(notice){
+        const incoming=bbDemoState.invites.find(v=>v.recipient_id===duoCloud.user?.id && v.status==='pending');
+        if(incoming){notice.classList.remove('hidden');notice.textContent=({zh:'💌 [演示邀请] 朋友邀请你去 ',en:'💌 [DEMO] Your friend invited you to ',ko:'💌 [시연 초대] 친구가 초대했어요: '})[currentLanguage]+incoming.cafe_name+({zh:' · 点击查看并回复',en:' · Tap to reply',ko:' · 눌러서 답장하기'})[currentLanguage];}
+        else {notice.classList.add('hidden');notice.textContent='';}
+      }
+      bbUpdateInboxBadges();
+      bbTeacherStrings();
+    }
+    async function bbDemoLoad(manual=false){
+      if(!duoCloud.enabled||!duoCloud.ready||bbDemoState.busy)return;
+      bbDemoState.busy=true;
+      try{
+        const api=duoCloud.api;
+        const [pr,inv]=await Promise.all([
+          api.from('bb_demo_progress').select('user_id,week_start,demo_minutes').eq('week_start',duoWeekKey(Date.now())),
+          api.from('bb_demo_invites').select('id,sender_id,recipient_id,cafe_name,cafe_address,week_start,status,created_at').order('created_at',{ascending:false}).limit(30)
+        ]);
+        if(pr.error||inv.error)throw pr.error||inv.error;
+        const previous=new Map((bbDemoState.invites||[]).map(x=>[x.id,x.status]));
+        const wasReady=bbDemoState.ready;
+        bbDemoState.progress=pr.data||[];bbDemoState.invites=inv.data||[];bbDemoState.ready=true;
+        bbDemoRender();
+        if(wasReady){
+          const replied=bbDemoState.invites.find(x=>x.sender_id===duoCloud.user?.id&&previous.get(x.id)==='pending'&&x.status==='accepted');
+          if(replied)showToast(({zh:'💌 朋友接受了你的测试邀请！',en:'💌 Your friend accepted the test invitation!',ko:'💌 친구가 테스트 초대를 수락했어요!'})[currentLanguage]);
+        }
+        if(manual)showToast('测试邀请与进度已同步');
+      }catch(e){console.warn('Classroom demo sync:',e);if(manual)showToast('测试数据连接失败：'+(e?.message||''));}
+      finally{bbDemoState.busy=false;}
+    }
+    async function bbDemoSimulate20(){
+      if(bbTeacherMode){
+        const user_id=duoCloud.user.id,week_start=duoWeekKey(Date.now());
+        let entry=bbDemoState.progress.find(x=>x.user_id===user_id&&x.week_start===week_start);
+        if(entry)entry.demo_minutes=1200;
+        else bbDemoState.progress.push({user_id,week_start,demo_minutes:1200});
+        bbDemoRender();showToast(({zh:'演示达标20小时 · 不修改真实数据',en:'Simulated 20 hours, real data unchanged',ko:'20시간 시연 완료 · 실제 기록 변경 없음'})[currentLanguage]);return;
+      }
+      if(!duoCloud.ready||!duoCloud.user){showToast('请先用你自己的账号登录');return;}
+      const week_start=duoWeekKey(Date.now()),user_id=duoCloud.user.id;
+      try{
+        const api=duoCloud.api;
+        const {data:existing,error:check}=await api.from('bb_demo_progress').select('user_id').eq('user_id',user_id).eq('week_start',week_start).maybeSingle();
+        if(check)throw check;
+        const done=existing?await api.from('bb_demo_progress').update({demo_minutes:1200,updated_at:new Date().toISOString()}).eq('user_id',user_id).eq('week_start',week_start):await api.from('bb_demo_progress').insert({user_id,week_start,demo_minutes:1200});
+        if(done.error)throw done.error;
+        const entry=bbDemoState.progress.find(x=>x.user_id===user_id&&x.week_start===week_start);
+        if(entry)entry.demo_minutes=1200;
+        else bbDemoState.progress.push({user_id,week_start,demo_minutes:1200});
+        bbDemoRender();await bbDemoLoad();showToast('🎟 你的测试进度设为20h。正式累计未改变。');
+      }catch(e){showToast('模拟20小时失败：'+(e?.message||''));}
+    }
+    async function bbDemoSendInvite(){
+      if(bbTeacherMode){
+        if(bbDemoProgressOf(duoState.active)<1200){showToast(({zh:'请先模拟达到20小时',en:'Simulate 20 hours first',ko:'먼저 20시간을 시뮬레이션해 주세요'})[currentLanguage]);return;}
+        const select=document.getElementById('bb-demo-cafe');
+        const wish=duoState.wishes.find(w=>w.id===select?.value&&w.author===duoState.active);
+        const other=duoCloud.members.find(m=>m.user_id!==duoCloud.user.id);
+        if(!wish||!other){showToast('Please choose a sample café.');return;}
+        bbDemoState.invites.unshift({id:'teacher-demo-'+Math.random().toString(36).slice(2),sender_id:duoCloud.user.id,recipient_id:other.user_id,cafe_name:wish.name,cafe_address:wish.address,week_start:duoWeekKey(Date.now()),status:'pending',created_at:new Date().toISOString()});
+        bbDemoRender();showToast(({zh:'邀请已放入朋友的演示收件箱',en:'Invitation added to the friend demo inbox',ko:'친구의 시연 받은 편지함으로 초대를 보냈어요'})[currentLanguage]);return;
+      }
+      if(!duoCloud.ready||!duoCloud.user){showToast('请先登录你的账号');return;}
+      if(bbDemoProgressOf(duoState.active)<1200){showToast('请先点击「模拟我本周已学20小时」');return;}
+      const select=document.getElementById('bb-demo-cafe');
+      const wish=duoState.wishes.find(w=>w.id===select?.value && w.author===duoState.active);
+      const other=duoCloud.members?.find(m=>m.user_id!==duoCloud.user.id);
+      if(!wish||!other){showToast('请先添加自己的咖啡心愿卡，并确认朋友已授权登录');return;}
+      try{
+        const {data,error}=await duoCloud.api.from('bb_demo_invites').insert({sender_id:duoCloud.user.id,recipient_id:other.user_id,cafe_name:wish.name,cafe_address:wish.address,week_start:duoWeekKey(Date.now())}).select('id').single();
+        if(error)throw error;
+        await bbDemoLoad();showToast('💌 测试邀请已发送到朋友的账号！');
+        // Optional lock-screen push: failures must not roll back a successful inbox delivery.
+        void duoCloud.api.functions.invoke('bb-push',{body:{action:'demo_invite_notify',inviteId:data.id}}).then(({data:r,error:e})=>{
+          const box=document.getElementById('bb-demo-inbox-hint');
+          if(box)box.textContent=({zh:e?'邀请已入库；系统推送未确认。':r?.sent>0?'💌 已请求向朋友发送系统通知，APP 里也有邀请。':'⚠️ 朋友尚未登记手机通知设备；邀请已进入 APP 收件箱。',en:e?'Invitation saved; push not confirmed.':r?.sent>0?'💌 Push requested; invite is in the app.':'⚠️ Friend has not enabled device notifications yet. Invite is in-app.',ko:e?'초대장이 저장됐지만 시스템 알림은 미확인.':r?.sent>0?'💌 시스템 알림 전송을 요청했어요. 앱에도 초대장이 있어요.':'⚠️ 친구의 알림 구독 기기가 없습니다. 초대장은 앱에 도착했어요.'})[currentLanguage];
+        }).catch(()=>{});
+      }catch(e){showToast('邀请发送失败：'+(e?.message||''));}
+    }
+    async function bbDemoReply(id,status){
+      if(bbTeacherMode){
+        const inv=bbDemoState.invites.find(x=>x.id===id && x.recipient_id===duoCloud.user?.id);
+        if(inv&&['accepted','later'].includes(status)){inv.status=status;bbDemoRender();showToast(({zh:'模拟邀请已回复',en:'Demo invitation answered',ko:'시연 초대에 답장했어요'})[currentLanguage]);}
+        return;
+      }
+      if(!duoCloud.user||!['accepted','later'].includes(status))return;
+      try{
+        const {error}=await duoCloud.api.from('bb_demo_invites').update({status,responded_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',duoCloud.user.id);
+        if(error)throw error;
+        await bbDemoLoad();
+        showToast(({zh:status==='accepted'?'已接受邀请，正在通知朋友 💌':'已回复「稍后再说」，正在通知朋友',en:status==='accepted'?'Accepted. Notifying your friend 💌':'Reply saved. Notifying your friend',ko:status==='accepted'?'초대를 수락했어요. 친구에게 알려 줄게요 💌':'답장했어요. 친구에게 알려 줄게요'})[currentLanguage]);
+        void bbSendMessagePush('invite_response_notify',{inviteId:id,demo:true});
+      }catch(e){showToast('回复失败：'+(e?.message||''));}
+    }
+    function bbUpdateInboxBadges(){
+      if(typeof duoState==='undefined')return;
+      const who=duoState.active;
+      const real=(duoState.invites||[]).filter(x=>x.recipient===who&&x.status==='pending').length;
+      const demo=(bbDemoState.invites||[]).filter(x=>x.recipient_id===duoCloud.user?.id&&x.status==='pending').length;
+      const count=real+demo;
+      ['bb-home-inbox-count','bb-wish-inbox-count'].forEach(id=>{
+        const el=document.getElementById(id);if(!el)return;
+        el.textContent=String(count>9?'9+':count);
+        el.classList.toggle('hidden',count===0);
+        el.setAttribute('aria-label',({zh:'未回复的邀请',en:'Pending invitations',ko:'응답 대기 초대장'})[currentLanguage]+' '+count);
+      });
+    }
+    function bbDemoWatch(){
+      if(bbDemoState.pollTimer)return;
+      if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',evt=>{
+        if(evt.data?.type==='bb-demo-invite-notification')bbDemoGoInvites();
+      });
+      bbDemoState.pollTimer=setInterval(()=>{
+        if(duoCloud.ready&&document.visibilityState==='visible')void bbDemoLoad();
+      },10000);
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible'&&duoCloud.ready)void bbDemoLoad();
+      });
+    }
+    bbDemoWatch();
+    function duoSave(){if(bbTeacherMode)return true;if(duoCloud.enabled)return true;try{localStorage.setItem(DUO_STORE_KEY,JSON.stringify(duoState));return true;}catch(e){showToast(duoL('noSave'));return false;}}
     function duoName(who){return duoL(duoCloud.enabled&&duoCloud.ready?(who===duoState.active?'me':'friend'):who);}
     function duoHours(min){const h=Math.floor(min/60),m=Math.floor(min%60);return m?`${h}h ${String(m).padStart(2,'0')}m`:`${h}h`;}
     function duoKoreaDateParts(ts){const ps=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts));return Object.fromEntries(ps.filter(x=>['year','month','day'].includes(x.type)).map(x=>[x.type,Number(x.value)]));}
@@ -6239,6 +6854,7 @@ window.BREAD_BREAK_SUPABASE = {
     function duoHasSentThisWeek(who=duoState.active){const key=duoWeekKey(Date.now());return duoState.invites.some(x=>x.sender===who&&x.weekStart===key);}
     function duoStats(){const week=duoWeekTotals();return {week,myMinutes:week[duoState.active],canInvite:week[duoState.active]>=DUO_GOAL_MIN&&!duoHasSentThisWeek(),cardCount:duoState.wishes.length};}
     async function duoRecordFinishedTimer(who,totalSeconds,completedAtTs=Date.now()){
+      if(bbTeacherMode)return true; // Read-only reviewer never records historical minutes.
       if(!['me','friend'].includes(who)||!Number.isFinite(totalSeconds)||totalSeconds<60)return false;
       if(duoCloud.enabled){
         if(!duoCloud.ready||!duoCloud.user){showToast(duoL('cloudError'));return false;}
@@ -6270,7 +6886,7 @@ window.BREAD_BREAK_SUPABASE = {
       duoState.active=who;duoSave();duoRender();
     }
     async function duoAddWish(evt){
-      evt.preventDefault();
+      evt.preventDefault();if(bbReviewerReadOnly())return;
       const form=evt.target,name=document.getElementById('duo-shop-name').value.trim().slice(0,80),address=document.getElementById('duo-shop-address').value.trim().slice(0,160);
       if(!name||!address)return;
       if(duoCloud.enabled){
@@ -6282,11 +6898,13 @@ window.BREAD_BREAK_SUPABASE = {
       }
     }
     async function duoRemoveWish(id){
+      if(bbReviewerReadOnly())return;
       const w=duoState.wishes.find(x=>x.id===id);if(!w||w.author!==duoState.active||!confirm(duoL('confirmRemove')))return;
       if(duoCloud.enabled){try{const {error}=await duoCloud.api.from('bb_wishes').delete().eq('id',id);if(error)throw error;await duoCloudLoad();}catch(e){console.warn(e);showToast(duoL('cloudError'));}}
       else{duoState.wishes=duoState.wishes.filter(x=>x.id!==id);duoSave();duoRender();}
     }
     async function duoEditWish(id){
+      if(bbReviewerReadOnly())return;
       const w=duoState.wishes.find(x=>x.id===id);if(!w||w.author!==duoState.active)return;
       const name=prompt(duoL('askName'),w.name);if(name===null)return;
       const address=prompt(duoL('askAddress'),w.address);if(address===null||!name.trim()||!address.trim())return;
@@ -6334,22 +6952,34 @@ window.BREAD_BREAK_SUPABASE = {
       if(box&&duoState.invites.length){box.open=true;box.scrollIntoView({behavior:'smooth',block:'nearest'});}
     }
     async function duoSendInvite(id){
+      if(bbReviewerReadOnly())return false;
       const w=duoState.wishes.find(x=>x.id===id),stats=duoStats();
       if(!w||w.author!==duoState.active)return false;
       if(stats.myMinutes<DUO_GOAL_MIN){showToast(duoL('completeFirst'));return false;}
       if(duoHasSentThisWeek()){showToast(duoL('onePerWeek'));return false;}
       if(duoCloud.enabled){
-        try{const {error}=await duoCloud.api.rpc('bb_send_invite',{p_wish_id:id});if(error)throw error;await duoCloudLoad();showToast(duoL('invitationSent'));return true;}
+        try{
+          const {error}=await duoCloud.api.rpc('bb_send_invite',{p_wish_id:id});if(error)throw error;
+          const {data:latest}=await duoCloud.api.from('bb_invites').select('id')
+            .eq('sender_id',duoCloud.user.id).eq('week_start',duoWeekKey(Date.now()))
+            .order('created_at',{ascending:false}).limit(1).maybeSingle();
+          await duoCloudLoad();showToast(duoL('invitationSent'));
+          if(latest?.id)void duoCloud.api.functions.invoke('bb-push',{body:{action:'invite_notify',inviteId:latest.id}})
+            .then(({data:r,error:e})=>{const info=e?'⚠️ Push request failed':r?.sent>0?'🔔 Push requested':r?.reason==='no_devices'?'⚠️ 朋友还没在自己的手机开启系统通知':'⚠️ The invite is in the inbox; push not confirmed';if(e||!r?.sent){bbPushHint(({zh:info,en:e?'⚠️ Notification could not be sent':r?.reason==='no_devices'?'⚠️ Your friend must enable notifications on their phone':'⚠️ Invitation delivered in-app; push not confirmed',ko:e?'⚠️ 알림 전송 실패':r?.reason==='no_devices'?'⚠️ 친구가 휴대폰에서 알림을 켜야 해요':'⚠️ 앱 내 초대장은 전송됐지만 시스템 알림은 미확인'})[currentLanguage]);}})
+            .catch(e=>console.warn('Invite push unavailable',e));
+          return true;
+        }
         catch(e){console.warn('Invite failed',e);showToast(e.message||duoL('cloudError'));return false;}
       }else{
         duoState.invites.unshift({id:'inv-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),sender:duoState.active,recipient:duoState.active==='me'?'friend':'me',name:w.name,address:w.address,weekStart:duoWeekKey(Date.now()),status:'pending',createdAt:Date.now()});duoSave();duoRender();showToast(duoL('invitationSent'));return true;
       }
     }
     async function duoReplyInvite(id,status){
+      if(bbReviewerReadOnly())return;
       if(!['accepted','later'].includes(status))return;
       const v=duoState.invites.find(x=>x.id===id);if(!v||v.recipient!==duoState.active)return;
       if(duoCloud.enabled){
-        try{const {error}=await duoCloud.api.from('bb_invites').update({status,responded_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await duoCloudLoad();showToast(duoL('invitationReplied'));}
+        try{const {error}=await duoCloud.api.from('bb_invites').update({status,responded_at:new Date().toISOString()}).eq('id',id).eq('recipient_id',duoCloud.user.id);if(error)throw error;await duoCloudLoad();showToast(duoL('invitationReplied'));void bbSendMessagePush('invite_response_notify',{inviteId:id,demo:false});}
         catch(e){console.warn(e);showToast(duoL('cloudError'));}
       }else{v.status=status;duoSave();duoRender();showToast(duoL('invitationReplied'));}
     }
@@ -6430,7 +7060,20 @@ window.BREAD_BREAK_SUPABASE = {
     const DUO_CHAT_CODES=['wait','hurry','cheer','almost','bread','promise'];
     const DUO_CHAT_LABELS={wait:'chatWait',hurry:'chatHurry',cheer:'chatCheer',almost:'chatAlmost',bread:'chatBread',promise:'chatPromise'};
     function duoChatLabel(code){return duoL(DUO_CHAT_LABELS[code]||'chatCheer');}
+    async function bbSendMessagePush(action,payload){
+      if(!duoCloud.ready||!duoCloud.user||bbTeacherMode)return false;
+      try{
+        const {data,error}=await duoCloud.api.functions.invoke('bb-push',{body:{action,...payload}});
+        if(error||data?.error)throw error||new Error(data.error);
+        if(data?.reason==='no_devices'){
+          showToast(({zh:'消息已送到 APP，但对方尚未开启手机推送。',en:'Message saved; your friend has not enabled phone alerts.',ko:'앱에 메시지가 저장됐지만 친구가 휴대폰 알림을 켜지 않았어요.'})[currentLanguage]);
+          return false;
+        }
+        return !!data?.sent;
+      }catch(e){console.warn('Message saved, push not confirmed:',e);return false;}
+    }
     async function duoChatSend(code){
+      if(bbReviewerReadOnly())return false;
       if(!DUO_CHAT_CODES.includes(code))return false;
       if(duoCloud.enabled){
         if(!duoCloud.ready){showToast(duoL('cloudError'));return false;}
@@ -6438,15 +7081,17 @@ window.BREAD_BREAK_SUPABASE = {
         const other=duoCloud.members?.find(m=>m.user_id!==duoCloud.user?.id);
         if(!other){showToast(duoL('cloudError'));return false;}
         try{
-          const {error}=await duoCloud.api.from('bb_chat').insert({sender_id:duoCloud.user.id,recipient_id:other.user_id,phrase_code:code});
+          const {data:note,error}=await duoCloud.api.from('bb_chat').insert({sender_id:duoCloud.user.id,recipient_id:other.user_id,phrase_code:code}).select('id').single();
           if(error)throw error;
-          await duoCloudLoad();showToast(duoL('chatSendOk'));return true;
+          await duoCloudLoad();showToast(duoL('chatSendOk'));
+          if(note?.id)void bbSendMessagePush('chat_notify',{noteId:note.id});
+          return true;
         }catch(e){console.warn('Quick note send failed:',e);showToast(duoL('cloudError'));return false;}
       }
       duoState.chat.unshift({id:'note-'+Date.now(),sender:duoState.active,recipient:duoState.active==='me'?'friend':'me',code,createdAt:Date.now()});
       const saved=duoSave();if(saved){duoRender();showToast(duoL('chatSendOk'));}return saved;
     }
-    async function duoRefreshChat(){if(duoCloud.enabled){await duoCloudLoad();return;}duoRender();}
+    async function duoRefreshChat(){if(bbTeacherMode){await bbReviewLoad();return;}if(duoCloud.enabled){await duoCloudLoad();return;}duoRender();}
     function duoChatRender(){
       const area=document.getElementById('duo-chat-thread'),actions=document.getElementById('duo-chat-actions');
       if(!area||!actions)return;
@@ -6479,7 +7124,7 @@ window.BREAD_BREAK_SUPABASE = {
       const st=duoStats(),week=st.week,other=duoState.active==='me'?'friend':'me';
       const setText=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt;};
       const logout=document.getElementById('bb-logout');if(logout)logout.classList.toggle('hidden',!duoCloud.enabled||!duoCloud.ready);
-      setText('duo-timer-owner',`${duoL('owner')}: ${duoName(appState.timerOwner||duoState.active)} · 完成时自动累计；自由计时可结束保存`);
+      setText('duo-timer-owner',`${duoL('owner')}: ${duoName(appState.timerOwner||duoState.active)} · ${({zh:'完成时自动累计；自由计时可结束保存',en:'Auto-saves each minute; you can finish and save open sessions',ko:'1분마다 자동 기록 · 자유 타이머는 종료 후 저장 가능'})[currentLanguage]}`);
       setText('duo-back-wish',duoL('backHome'));setText('duo-wish-heading',duoL('wishHeading'));
       // Two real per-user weekly totals; 20h is only the bar's unlock mark.
       // Hour labels are never capped and continue displaying 30h, 50h, etc.
@@ -6516,6 +7161,7 @@ window.BREAD_BREAK_SUPABASE = {
       const invBox=document.getElementById('duo-invite-details');
       if(invBox)invBox.classList.toggle('hidden',!invitations.length);
       setText('duo-invite-heading',`💌 ${duoL('invitations')} · ${invitations.length}`);
+      duoChatRender();
       // One compact message only when an actual invitation exists.
       const notice=document.getElementById('duo-home-invite-notice');
       if(notice){
@@ -6536,6 +7182,7 @@ window.BREAD_BREAK_SUPABASE = {
       const demoPanel=document.getElementById('duo-preview-panel');
       if(demoPanel){demoPanel.style.display=duoPreviewUnlock?'block':'none';demoPanel.innerHTML=duoPreviewUnlock?duoPreviewCard():'';}
       setText('duo-wish-demo-trigger',duoL(duoPreviewUnlock?'previewOn':'previewOff'));
+      bbDemoRender();
       const noteInput=document.getElementById('ready-note-input');
       if(noteInput){noteInput.placeholder=duoL('breadNotePlaceholder');document.getElementById('ready-note-label').textContent=duoL('breadNoteLabel');document.getElementById('ready-note-hint').textContent=duoL('breadNoteHint');}
     }
@@ -6583,7 +7230,7 @@ window.BREAD_BREAK_SUPABASE = {
       clearInterval(appState.timerInterval);
       appState.timerRunning=false;
       workTimerRestoredKey=null;
-      selectTimerMinutes(60);
+      selectTimerMinutes(40);
       duoCloudAuthGate(true,'登录你的专属账号，即可同步心愿卡和邀请。');
     }
     function duoRoleOf(id){return duoCloud.members?.find(x=>x.user_id===id)?.member_role||'friend';}
@@ -6612,7 +7259,17 @@ window.BREAD_BREAK_SUPABASE = {
         }
         duoState.wishes=(w.data||[]).map(x=>({id:x.id,name:x.cafe_name,address:x.cafe_address,author:duoRoleOf(x.user_id),createdAt:Date.parse(x.created_at)}));
         duoState.sessions=allSessions.map(x=>({who:duoRoleOf(x.user_id),minutes:x.duration_minutes,ts:Date.parse(x.completed_at)}));
+        const oldReplyStatus=new Map((duoState.invites||[]).map(x=>[x.id,x.status]));
+        const oldPending=new Set((duoState.invites||[]).filter(x=>x.recipient===duoState.active&&x.status==='pending').map(x=>x.id));
+        const firstCloudLoad=!!duoCloud._firstDataPending;
         duoState.invites=(i.data||[]).map(x=>({id:x.id,sender:duoRoleOf(x.sender_id),recipient:duoRoleOf(x.recipient_id),name:x.cafe_name,address:x.cafe_address,status:x.status,weekStart:x.week_start,createdAt:Date.parse(x.created_at)}));
+        if(duoCloud._firstDataPending===undefined)duoCloud._firstDataPending=false;
+        else if(!firstCloudLoad){
+          const fresh=duoState.invites.find(x=>x.recipient===duoState.active&&x.status==='pending'&&!oldPending.has(x.id));
+          if(fresh)showToast('💌 '+({zh:'收到新的咖啡厅邀请：',en:'New café invitation: ',ko:'새 카페 초대장: '})[currentLanguage]+fresh.name);
+          const accepted=duoState.invites.find(x=>x.sender===duoState.active&&oldReplyStatus.get(x.id)==='pending'&&x.status==='accepted');
+          if(accepted)showToast(({zh:'💌 朋友接受了你的邀请！',en:'💌 Your friend accepted your invitation!',ko:'💌 친구가 초대를 수락했어요!'})[currentLanguage]);
+        }
         // Optional additive table: a missing bb_chat must NEVER interrupt existing wishes/sessions/invites.
         try{
           const chat=await api.from('bb_chat').select('id,sender_id,recipient_id,phrase_code,created_at').order('created_at',{ascending:false}).limit(100);
@@ -6621,6 +7278,7 @@ window.BREAD_BREAK_SUPABASE = {
           duoState.chat=(chat.data||[]).filter(x=>DUO_CHAT_CODES.includes(x.phrase_code)).map(x=>({id:x.id,sender:duoRoleOf(x.sender_id),recipient:duoRoleOf(x.recipient_id),code:x.phrase_code,createdAt:Date.parse(x.created_at)}));
         }catch(chatErr){duoCloud.chatReady=false;console.info('Optional bestie notes not yet available:',chatErr?.message||chatErr);}
         duoRender();
+        if(bbDemoActive||bbDemoInboxOnly)bbDemoRender();
       }catch(e){console.warn('BREAD BREAK cloud refresh:',e);showToast(duoL('cloudError'));}
       finally{duoCloud.loading=false;if(duoCloud.refreshJob>0){duoCloud.refreshJob=0;void duoCloudLoad();}}
     }
@@ -6632,6 +7290,8 @@ window.BREAD_BREAK_SUPABASE = {
         .on('postgres_changes',{event:'*',schema:'public',table:'bb_sessions'},listener)
         .on('postgres_changes',{event:'*',schema:'public',table:'bb_invites'},listener)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'bb_chat'},listener)
+        .on('postgres_changes',{event:'*',schema:'public',table:'bb_demo_invites'},()=>{void bbDemoLoad();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'bb_demo_progress'},()=>{void bbDemoLoad();})
         .subscribe();
     }
     async function duoCloudSession(session){
@@ -6655,11 +7315,26 @@ window.BREAD_BREAK_SUPABASE = {
         duoCloud.members=data;duoCloud.role=data.find(x=>x.user_id===session.user.id).member_role;
         duoState.active=duoCloud.role;duoCloud.ready=true;
         await duoCloudLoad();duoCloudAuthGate(false);duoCloudSubscribe();
+        void bbDemoLoad();
         restoreWorkTimer();duoRender();bbBeginLivePresence();
+        if(new URLSearchParams(location.search).get('invite')==='1'){
+          try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+          duoOpenInvites();
+        }
+        if(new URLSearchParams(location.search).get('demo_invite')==='1'){
+          try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+          bbDemoGoInvites();
+        }
+        if(new URLSearchParams(location.search).get('message')==='1'){
+          try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+          navigateTo('wishes');
+          setTimeout(()=>document.getElementById('duo-chat-panel')?.scrollIntoView({behavior:'smooth',block:'center'}),350);
+        }
       }catch(e){console.warn(e);duoCloudAuthGate(true,'加载账号权限失败：'+e.message);}
     }
     async function bbRetryAuth(){if(!duoCloud.api)return;const {data}=await duoCloud.api.auth.getSession();await duoCloudSession(data.session);}
     async function duoCloudStart(){
+      if(bbTeacherMode){duoCloudAuthGate(false);await bbReviewLoad();return;}
       if(!duoCloud.enabled){duoCloudAuthGate(false);duoRender();return;}
       duoCloudAuthGate(true,'正在连接双人面包房…');
       if(!window.supabase?.createClient){duoCloudAuthGate(true,'Supabase JavaScript SDK 未加载，请检查网络连接。');return;}
@@ -6671,11 +7346,13 @@ window.BREAD_BREAK_SUPABASE = {
       }catch(e){console.warn(e);duoCloudAuthGate(true,'连接失败：'+e.message);}
     }
     const __duoOriginalSetLanguage=setLanguage;
-    setLanguage=function(lang){__duoOriginalSetLanguage(lang);duoRender();};
+    setLanguage=function(lang){__duoOriginalSetLanguage(lang);duoRender();bbTeacherGateLanguage();bbTeacherStrings();};
     window.addEventListener('DOMContentLoaded',()=>{
       // Do not wipe a saved phone/laptop session during initial setup.
-      selectTimerMinutes(60,true);duoRender();
-      if(!duoCloud.enabled)restoreWorkTimer();
+      selectTimerMinutes(40,true);
+      if(bbTeacherMode){duoState.active='me';} // Open the real 40-minute default, not a forced demo timer.
+      duoRender();bbDemoRender();bbTeacherGateLanguage();bbTeacherStrings();
+      if(!duoCloud.enabled&&!bbTeacherMode)restoreWorkTimer();
       bbRefreshSoundButton();
       void duoCloudStart();
     });
@@ -6693,15 +7370,15 @@ window.BREAD_BREAK_SUPABASE = {
     let bbPushBusy = false;
     async function bbRegisterWorker(){
       if(!('serviceWorker' in navigator))throw new Error('No service worker');
-      await navigator.serviceWorker.register('/sw.js?v=5', {scope:'/'});
-      return navigator.serviceWorker.ready;
+      return navigator.serviceWorker.register('/sw.js?v=7', {scope:'/'});
     }
     function bbUpdatePushButton(){
       const el=document.getElementById('bb-push-enable'); if(!el)return;
       const active=!!(duoCloud.user?.id && localStorage.getItem('bb_push_enabled_'+duoCloud.user.id)==='yes');
       el.textContent=bbN(active?'enabled':'enable');
+      const w=document.getElementById('bb-push-wishes');if(w)w.textContent=({zh:active?'🔔 已开启邀请通知 · 点击重新检查':'🔔 开启手机邀请弹窗',en:active?'🔔 Alerts enabled · tap to refresh':'🔔 Enable invitation popups',ko:active?'🔔 알림 등록됨 · 다시 확인':'🔔 초대 알림 켜기'})[currentLanguage];
     }
-    function bbPushHint(message){const el=document.getElementById('bb-push-hint'); if(el)el.textContent=message||'';}
+    function bbPushHint(message){for(const id of ['bb-push-hint','bb-push-wishes-status']){const el=document.getElementById(id);if(el)el.textContent=message||'';}}
     function bbUrl64ToBytes(b64){
       const p='='.repeat((4-b64.length%4)%4),raw=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));
       return Uint8Array.from(raw,c=>c.charCodeAt(0));
@@ -6729,7 +7406,6 @@ window.BREAD_BREAK_SUPABASE = {
         const {data,error}=await duoCloud.api.functions.invoke('bb-push',{body:{action:'public_key'}});
         if(error || !data?.publicKey)throw error||new Error('No VAPID public key');
         let sub=await reg.pushManager.getSubscription();
-        if(sub&&sub.options?.applicationServerKey&&Array.from(new Uint8Array(sub.options.applicationServerKey)).join(',')!==Array.from(bbUrl64ToBytes(data.publicKey)).join(',')){await sub.unsubscribe();sub=null;}
         if(!sub){sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bbUrl64ToBytes(data.publicKey)});}
         const subscription=sub.toJSON(),id=await bbHashEndpoint(subscription.endpoint);
         const {error:saveError}=await duoCloud.api.from('bb_push_devices').upsert({id,user_id:duoCloud.user.id,subscription,lang:currentLanguage,updated_at:new Date().toISOString()},{onConflict:'id'});
@@ -6752,9 +7428,7 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function bbCurrentReminderMarker(){
       const elapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-      if(appState.timerFreeMode)return (Math.floor(elapsed/3600)+1)*3600;
-      const milestones=[...wakeBreakMilestoneSeconds(),appState.timerTotalSeconds];
-      return milestones.find(x=>x>elapsed)||null;
+      return appState.timerDemoFlow?null:bbNextContinuousReminderAfter(elapsed);
     }
     async function bbCancelPushAlerts(token=appState.timerSessionToken){
       if(!duoCloud.ready || !token)return;
@@ -6763,46 +7437,80 @@ window.BREAD_BREAK_SUPABASE = {
         if(error)console.warn('Cancel scheduled notification:',error.message);
       }catch(e){console.warn(e);}
     }
+    async function bbScheduleDemoPush(){
+      if(!duoCloud.ready||!duoCloud.user||!appState.timerRunning||!appState.timerDemoFlow||!appState.timerSessionToken)return false;
+      const token=appState.timerSessionToken;
+      try{
+        const {count,error:ce}=await duoCloud.api.from('bb_push_devices')
+          .select('id',{head:true,count:'exact'}).eq('user_id',duoCloud.user.id);
+        if(ce)throw ce;
+        if(!count){bbPushHint(({zh:'8秒测试已启动。若要锁屏提醒，请先在本机开启系统通知。',en:'8s test started. Enable system alerts for lock-screen reminders.',ko:'8초 테스트를 시작했어요. 잠금 화면 알림을 받으려면 기기 알림을 켜 주세요.'})[currentLanguage]);return false;}
+        if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
+        const at=new Date(Number(appState._timerLastWallTs||Date.now())+8000).toISOString();
+        const {error}=await duoCloud.api.from('bb_break_alerts').upsert({
+          user_id:duoCloud.user.id,session_token:token,marker_seconds:8,
+          due_at:at,state:'scheduled',sent_at:null
+        },{onConflict:'user_id,session_token,marker_seconds'});
+        if(error)throw error;
+        bbPushHint(({zh:'🎬 8秒锁屏提醒已预约（服务器处理及系统送达可能延迟）。',en:'🎬 8s lock-screen push scheduled (delivery may be delayed).',ko:'🎬 8초 잠금 화면 알림 예약 완료 (전송이 지연될 수 있어요).'})[currentLanguage]);
+        return true;
+      }catch(e){console.warn('Demo wake push registration failed:',e);bbPushHint(({zh:'8秒计时正常，但锁屏提醒预约失败。',en:'8s timer works; lock-screen push scheduling failed.',ko:'8초 타이머는 정상인데 잠금 화면 알림 예약에 실패했어요.'})[currentLanguage]);return false;}
+    }
     async function bbScheduleNextPush(){
       if(!duoCloud.ready || !appState.timerRunning || appState.timerDemoFlow || !appState.timerSessionToken)return false;
       const token=appState.timerSessionToken;
       const marker=bbCurrentReminderMarker();if(!marker)return false;
       const elapsed=appState.timerTotalSeconds-appState.timerRemainingSeconds;
-      const due=new Date(Date.now()+Math.max(1,marker-elapsed)*1000).toISOString();
+      // Schedule several future reminders at once. iOS may suspend the web app
+      // completely while the user continues working; the Supabase cron can
+      // deliver the 80/120/160 minute reminders independently of this page.
+      const origin=Number(appState._timerLastWallTs||Date.now())-elapsed*1000;
+      const pushMarkers=Array.from({length:9},(_,i)=>marker+i*BB_BREAK_INTERVAL_SECONDS)
+        .filter(m=>m<=43200); // server accepts reminders up to 12 hours
+      const due=new Date(origin+marker*1000).toISOString();
       try{
-        if(Notification.permission!=='granted'){
-          bbPushHint('⚠️ 系统通知未获允许，请点击「开启休息通知」。');return false;
+        // A timer can start on a laptop while only the iPhone has push enabled.
+        // Scheduling is per-account, not contingent on this particular browser.
+        // Refresh the CURRENT device when possible, but allow previously subscribed
+        // devices to receive a scheduled reminder independently.
+        if('Notification' in window && Notification.permission==='granted' && 'PushManager' in window && 'serviceWorker' in navigator){
+          try{
+            const reg=await bbRegisterWorker();
+            const sub=await reg.pushManager.getSubscription();
+            if(sub){
+              const subscription=sub.toJSON(),deviceId=await bbHashEndpoint(subscription.endpoint);
+              const {error:deviceError}=await duoCloud.api.from('bb_push_devices').upsert({
+                id:deviceId,user_id:duoCloud.user.id,subscription,lang:currentLanguage,updated_at:new Date().toISOString()
+              },{onConflict:'id'});
+              if(deviceError)throw deviceError;
+              localStorage.setItem('bb_push_enabled_'+duoCloud.user.id,'yes');
+              localStorage.setItem('bb_push_device_id_'+duoCloud.user.id,deviceId);
+              bbUpdatePushButton();
+            }
+          }catch(deviceErr){console.warn('This browser push subscription refresh failed:',deviceErr?.message||deviceErr);}
         }
-        const reg=await bbRegisterWorker();
-        const sub=await reg.pushManager.getSubscription();
-        if(!sub){bbPushHint('⚠️ 手机还没有推送订阅，请点击「开启休息通知」。');return false;}
-        // Repair stale push devices when the PWA was restored/reinstalled.
-        const subscription=sub.toJSON(),deviceId=await bbHashEndpoint(subscription.endpoint);
-        const {error:deviceError}=await duoCloud.api.from('bb_push_devices').upsert({
-          id:deviceId,user_id:duoCloud.user.id,subscription,lang:currentLanguage,updated_at:new Date().toISOString()
-        },{onConflict:'id'});
-        if(deviceError)throw deviceError;
-        localStorage.setItem('bb_push_enabled_'+duoCloud.user.id,'yes');
-        localStorage.setItem('bb_push_device_id_'+duoCloud.user.id,deviceId);
-        bbUpdatePushButton();
+        const {count:activeDeviceCount,error:countError}=await duoCloud.api.from('bb_push_devices')
+          .select('id',{count:'exact',head:true}).eq('user_id',duoCloud.user.id);
+        if(countError)throw countError;
+        if(!activeDeviceCount){
+          bbPushHint(({zh:'⚠️ 尚未启用推送，请先在手机和电脑分别开启休息通知。',en:'⚠️ Enable break notifications on your phone or computer first.',ko:'⚠️ 휴대폰 또는 컴퓨터에서 휴식 알림을 먼저 켜 주세요.'})[currentLanguage]);
+          return false;
+        }
         // If the user reset, paused or changed timer while awaiting the network, never enqueue a stale reminder.
         if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
         const {error:cancelError}=await duoCloud.api.from('bb_break_alerts').update({state:'cancelled'})
-          .eq('user_id',duoCloud.user.id).eq('state','scheduled').neq('session_token',token).not('session_token','like','test-%');
+          .eq('user_id',duoCloud.user.id).eq('state','scheduled').neq('session_token',token);
         if(cancelError)throw cancelError;
         if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
-        const markers=(appState.timerFreeMode?Array.from({length:24},(_,i)=>marker+i*3600):[...wakeBreakMilestoneSeconds(),appState.timerTotalSeconds].filter(x=>x>=marker)).filter(x=>x<=86400);
-        if(!markers.length){bbPushHint('已超过24小时的预约范围；计时继续。');return false;}
-        for(const m of markers){
-          if(!appState.timerRunning||token!==appState.timerSessionToken)return false;
-          const payload={user_id:duoCloud.user.id,session_token:token,marker_seconds:m,due_at:new Date(Date.parse(due)+(m-marker)*1000).toISOString(),state:'scheduled'};
-          const {error}=await duoCloud.api.from('bb_break_alerts').upsert(payload,{onConflict:'user_id,session_token,marker_seconds',ignoreDuplicates:true});
-          if(error){if(error.code==='23514'&&m>7200){bbPushHint('已预约可用的前两小时提醒；后台需更新以支持更长时间。');return true;}throw error;}
-          const {error:updateError}=await duoCloud.api.from('bb_break_alerts').update({due_at:payload.due_at,state:'scheduled'}).eq('user_id',payload.user_id).eq('session_token',token).eq('marker_seconds',m).eq('state','cancelled');
-          if(updateError)throw updateError;
-        }
-        if(!appState.timerRunning||token!==appState.timerSessionToken){await bbCancelPushAlerts(token);return false;}
-        bbPushHint('⏰ 已预约 '+new Date(due).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' 系统通知；是否送达仍需后台推送正常。');
+        // One batched upsert avoids repeated network requests on mobile.
+        const rows=pushMarkers.map(m=>({
+          user_id:duoCloud.user.id,session_token:token,marker_seconds:m,
+          due_at:new Date(origin+m*1000).toISOString(),state:'scheduled',sent_at:null
+        }));
+        const {error}=await duoCloud.api.from('bb_break_alerts').upsert(rows,
+          {onConflict:'user_id,session_token,marker_seconds'});
+        if(error)throw error;
+        bbPushHint('⏰ 已预约 '+new Date(due).toLocaleTimeString(DISPLAY_LANGUAGES[currentLanguage],{hour:'2-digit',minute:'2-digit'})+' 系统通知；是否送达仍需后台推送正常。');
         return true;
       }catch(e){
         const code=String(e?.code||'').slice(0,22);
@@ -6826,23 +7534,9 @@ window.BREAD_BREAK_SUPABASE = {
           .order('due_at',{ascending:false}).limit(4);
         if(e2)throw e2;
         const newest=alerts?.[0];
-        const label=newest?'最近预约 '+new Date(newest.due_at).toLocaleString('zh-CN')+' / '+newest.state:'暂无预约记录';
+        const label=newest?'最近预约 '+new Date(newest.due_at).toLocaleString(DISPLAY_LANGUAGES[currentLanguage])+' / '+newest.state:'暂无预约记录';
         bbPushHint('📱 本机许可 '+Notification.permission+'；服务器设备 '+(devices?.length||0)+' 台；'+label+'。若到点无通知，需检查 bb-push 定时发送日志。');
       }catch(e){console.warn('Check push status failed',e);bbPushHint('✕ 状态查询失败 '+String(e?.code||'')+' '+String(e?.message||'').slice(0,100));}
-    }
-    async function bbTestRemotePush(){
-      try{
-        if(!duoCloud.ready||Notification.permission!=='granted')throw new Error('请先登录并开启通知');
-        const reg=await bbRegisterWorker(),sub=await reg.pushManager.getSubscription();
-        if(!sub)throw new Error('未订阅系统推送');
-        const id=await bbHashEndpoint(sub.endpoint),uid=duoCloud.user.id;
-        const {error:d}=await duoCloud.api.from('bb_push_devices').upsert({id,user_id:uid,subscription:sub.toJSON(),lang:currentLanguage,updated_at:new Date().toISOString()},{onConflict:'id'});
-        if(d)throw d;
-        const token='test-'+crypto.randomUUID();
-        const {error}=await duoCloud.api.from('bb_break_alerts').insert({user_id:uid,session_token:token,marker_seconds:30,due_at:new Date(Date.now()+30000).toISOString(),state:'scheduled'});
-        if(error)throw error;
-        bbPushHint('测试已预约。现在可锁屏；正常情况下约30–90秒收到服务器推送。此测试不累计学习时间。');
-      }catch(e){bbPushHint('服务器测试预约失败：'+String(e?.code||'')+' '+String(e?.message||''));}
     }
     async function bbTestSystemNotification(){
       try{
@@ -6861,8 +7555,10 @@ window.BREAD_BREAK_SUPABASE = {
     toggleWorkTimer=function(...args){
       const wasRunning=appState.timerRunning,token=appState.timerSessionToken;
       const result=__bbOldToggleWorkTimer(...args);
-      if(appState.timerRunning)void bbScheduleNextPush();
-      else if(wasRunning)void bbCancelPushAlerts(token);
+      if(appState.timerRunning){
+        if(appState.timerDemoFlow)void bbScheduleDemoPush();
+        else void bbScheduleNextPush();
+      }else if(wasRunning)void bbCancelPushAlerts(token);
       return result;
     };
     const __bbOldShowWakeBreak=showWakeBreak;
@@ -6898,14 +7594,14 @@ window.BREAD_BREAK_SUPABASE = {
     resetWorkTimer=function(...args){
       const token=appState.timerSessionToken;
       const result=__bbOldResetWorkTimer(...args);
-      if(result!==false)void bbCancelPushAlerts(token);
+      void bbCancelPushAlerts(token);
       return result;
     };
     const __bbOldSelectTimerMinutes=selectTimerMinutes;
     selectTimerMinutes=function(...args){
       const token=appState.timerSessionToken;
       const result=__bbOldSelectTimerMinutes(...args);
-      if(result!==false)void bbCancelPushAlerts(token);
+      void bbCancelPushAlerts(token);
       return result;
     };
     const __bbOldRestoreWorkTimer=restoreWorkTimer;
@@ -6928,6 +7624,8 @@ window.BREAD_BREAK_SUPABASE = {
       const friendStatus=(peer && Date.now()-peer.at<30000)?peer.status:'off';
       const update=(id,status)=>{const el=document.getElementById(id);if(!el)return;el.textContent=bbLightLabel(status);el.classList.toggle('on',status==='on');el.classList.toggle('paused',status==='paused');};
       update('bb-me-study-light',myStatus);update('bb-friend-study-light',friendStatus);
+      document.getElementById('bb-week-me-track')?.classList.toggle('studying',myStatus==='on');
+      document.getElementById('bb-week-friend-track')?.classList.toggle('studying',friendStatus==='on');
     }
     let bbPresenceLast='';
     async function bbPersistPresence(){
@@ -6986,7 +7684,7 @@ window.BREAD_BREAK_SUPABASE = {
     setInterval(()=>{if(duoCloud.ready){
       if(bbLive.channel&&Date.now()-bbLive.lastSent>10000)bbBroadcastStudy();
       if(!bbLive._lastFetched||Date.now()-bbLive._lastFetched>20000){bbLive._lastFetched=Date.now();void bbFetchPresence();}
-      duoRender();bbUpdateStudyLights();
+      bbUpdateStudyLights();
     }},10000);
     const __bbOldToggleWorkTimerPresence=toggleWorkTimer;
     toggleWorkTimer=function(...args){const r=__bbOldToggleWorkTimerPresence(...args);bbBroadcastStudy();return r;};
@@ -6999,11 +7697,14 @@ window.BREAD_BREAK_SUPABASE = {
     function bbOpenWakeFromNotification(){
       if(appState.timerRunning)advanceWorkTimerClock();
       navigateTo('timer');
-      if(appState.timerRunning&&!appState.timerDemoFlow&&appState.timerTotalSeconds-appState.timerRemainingSeconds>=3600)bbOfferHourlyBreak();
     }
     if('serviceWorker' in navigator){
       navigator.serviceWorker.addEventListener('message',event=>{
         if(event.data?.type==='bb-wake-notification')bbOpenWakeFromNotification();
+        if(event.data?.type==='bb-invite-notification'){void duoCloudLoad().then(()=>duoOpenInvites());}
+        if(event.data?.type==='bb-chat-notification'){
+          void duoCloudLoad().then(()=>{navigateTo('wishes');document.getElementById('duo-chat-panel')?.scrollIntoView({behavior:'smooth',block:'center'});});
+        }
       });
     }
     document.addEventListener('DOMContentLoaded',()=>{
