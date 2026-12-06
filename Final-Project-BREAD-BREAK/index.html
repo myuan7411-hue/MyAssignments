@@ -2858,7 +2858,14 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
         <button type="button" id="bb-demo-home-invite-notice" onclick="bbDemoGoInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-dashed border-amber-300/70 bg-[#3b2a1a] px-4 py-3 text-amber-100 shadow-lg cursor-pointer" aria-live="polite"></button>
         <button type="button" id="duo-home-invite-notice" onclick="duoOpenInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-amber-300/45 bg-[#4b3020]/95 px-4 py-3 text-amber-100 shadow-lg hover:bg-[#5b3a25] transition cursor-pointer" aria-live="polite"></button>
         <!-- Two compact progress bars, always visible as soon as the bakery door opens. -->
-        <div id="bb-home-duo-progress" class="bb-week-strip" aria-label="本周两个人的学习进度">
+        <div id="bb-home-duo-progress" class="bb-week-strip" aria-label="两个人的学习进度">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <span id="bb-week-view-label" class="text-xs font-bold text-amber-100/80">本周记录</span>
+            <div class="flex gap-2">
+              <button type="button" id="bb-week-current-btn" onclick="duoSetDisplayWeek(0)" class="px-3 py-1 rounded-full text-xs font-bold border border-amber-200/40 text-amber-100">本周</button>
+              <button type="button" id="bb-week-previous-btn" onclick="duoSetDisplayWeek(1)" class="px-3 py-1 rounded-full text-xs font-bold border border-amber-200/40 text-amber-100">上周</button>
+            </div>
+          </div>
           <div class="bb-week-pair">
             <div>
               <div class="bb-week-line"><span id="bb-week-me-label" class="bb-week-name">我</span><span id="bb-me-study-light" class="bb-study-light" title="学习状态">● 未开始</span><strong id="bb-week-me-hours" class="bb-week-time">0h</strong></div>
@@ -6835,6 +6842,9 @@ window.BREAD_BREAK_SUPABASE = {
     function duoHours(min){const h=Math.floor(min/60),m=Math.floor(min%60);return m?`${h}h ${String(m).padStart(2,'0')}m`:`${h}h`;}
     function duoKoreaDateParts(ts){const ps=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ts));return Object.fromEntries(ps.filter(x=>['year','month','day'].includes(x.type)).map(x=>[x.type,Number(x.value)]));}
     function duoWeekKey(ts){const p=duoKoreaDateParts(ts),d=new Date(Date.UTC(p.year,p.month-1,p.day));d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);}
+    let duoDisplayWeekOffset=0;
+    function duoDisplayWeekKey(){const d=new Date(duoWeekKey(Date.now())+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-7*duoDisplayWeekOffset);return d.toISOString().slice(0,10);}
+    function duoSetDisplayWeek(offset){duoDisplayWeekOffset=offset===1?1:0;duoRender();}
     function duoWeekTotals(week=duoWeekKey(Date.now())){
       const out={me:0,friend:0,total:0,count:0};
       duoState.sessions.forEach(x=>{if(duoWeekKey(x.ts)===week){out[x.who]+=x.minutes;out.total+=x.minutes;out.count++;}});
@@ -7121,16 +7131,23 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function duoRender(){
       if(!document.getElementById('view-wishes'))return;
-      const st=duoStats(),week=st.week,other=duoState.active==='me'?'friend':'me';
+      const st=duoStats(),week=duoWeekTotals(duoDisplayWeekKey()),other=duoState.active==='me'?'friend':'me';
+      const weekLabel=document.getElementById('bb-week-view-label');
+      const currentBtn=document.getElementById('bb-week-current-btn'),previousBtn=document.getElementById('bb-week-previous-btn');
+      const lang=currentLanguage;
+      if(weekLabel)weekLabel.textContent=({zh:duoDisplayWeekOffset?'上周记录 · ':'本周记录 · ',en:duoDisplayWeekOffset?'Last week · ':'This week · ',ko:duoDisplayWeekOffset?'지난주 기록 · ':'이번 주 기록 · '})[lang]+duoDisplayWeekKey();
+      [currentBtn,previousBtn].forEach((btn,i)=>{if(!btn)return;const active=i===duoDisplayWeekOffset;btn.style.background=active?'#e7ab62':'transparent';btn.style.color=active?'#3b2718':'#fff0d4';btn.setAttribute('aria-pressed',String(active));});
+      const weekButtons={zh:['本周','上周'],en:['This week','Last week'],ko:['이번 주','지난주']}[lang];
+      if(currentBtn)currentBtn.textContent=weekButtons[0];if(previousBtn)previousBtn.textContent=weekButtons[1];
       const setText=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt;};
       const logout=document.getElementById('bb-logout');if(logout)logout.classList.toggle('hidden',!duoCloud.enabled||!duoCloud.ready);
       setText('duo-timer-owner',`${duoL('owner')}: ${duoName(appState.timerOwner||duoState.active)} · ${({zh:'完成时自动累计；自由计时可结束保存',en:'Auto-saves each minute; you can finish and save open sessions',ko:'1분마다 자동 기록 · 자유 타이머는 종료 후 저장 가능'})[currentLanguage]}`);
       setText('duo-back-wish',duoL('backHome'));setText('duo-wish-heading',duoL('wishHeading'));
       // Two real per-user weekly totals; 20h is only the bar's unlock mark.
       // Hour labels are never capped and continue displaying 30h, 50h, etc.
-      const localElapsed=appState.timerOwner && !appState.timerDemoFlow ? Math.max(0,(appState.timerTotalSeconds-appState.timerRemainingSeconds)/60) : 0;
+      const localElapsed=duoDisplayWeekOffset===0 && appState.timerOwner && !appState.timerDemoFlow ? Math.max(0,(appState.timerTotalSeconds-appState.timerRemainingSeconds)/60) : 0;
       const peer=typeof bbLive!=='undefined'?bbLive.peer[other]:null;
-      const peerElapsed=peer && peer.status!=='off' && Date.now()-peer.at<30000 ? Math.max(0,Number(peer.minutes)||0):0;
+      const peerElapsed=duoDisplayWeekOffset===0 && peer && peer.status!=='off' && Date.now()-peer.at<30000 ? Math.max(0,Number(peer.minutes)||0):0;
       const myWeek=Number(week[duoState.active]||0)+localElapsed,friendWeek=Number(week[other]||0)+peerElapsed;
       const renderSmallProgress=(suffix,minutes,label)=>{
         const name=document.getElementById('bb-week-'+suffix+'-label');
