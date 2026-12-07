@@ -43,17 +43,4 @@ body{font-family:Jua,'Noto Sans SC','Noto Sans KR',Arial,sans-serif;background:r
         });
       });
       letters.forEach(o=>{o.el.style.opacity=1;o.el.style.setProperty('--d','1.90px');o.el.style.setProperty('--s','0.022em');o.el.style.setProperty('--z','23.9px');o.el.style.setProperty('--o','1');o.el.style.transform='translateZ(-12px)';});host.style.transform='rotateX(-8deg) rotateY(-5deg)';}
-makeTitle('archive-bb-title',['BREAD','BREAK!']);</script><script>
-(() => {
- const video = document.querySelector('video');
- async function loadVideo() {
-   const parts = await Promise.all(["assets/submission/video-00.bin", "assets/submission/video-01.bin", "assets/submission/video-02.bin", "assets/submission/video-03.bin", "assets/submission/video-04.bin"].map(async path => {
-     const response = await fetch(path);
-     if (!response.ok) throw new Error('Video unavailable');
-     return response.blob();
-   }));
-   video.src = URL.createObjectURL(new Blob(parts, {type:'video/mp4'}));
- }
- loadVideo().catch(() => { video.src = 'assets/video/user-experience.mp4'; });
-})();
-</script></body></html>
+makeTitle('archive-bb-title',['BREAD','BREAK!']);</script><script src="assets/video/hls.light.min.js"></script><script src="assets/video/player.js"></script></body></html>
