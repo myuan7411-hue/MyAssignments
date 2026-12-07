@@ -2800,7 +2800,8 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
         <button type="submit" class="btn-wood py-2 rounded-xl font-bold cursor-pointer">인증 코드 확인</button>
       </form>
       </details>
-      <button id="bb-teacher-gate" type="button" class="bb-google-login" style="margin:15px auto 3px;background:#64401f;border:1px solid #f0bc74;color:#fff5df;font-size:13px" onclick="bbOpenTeacherPreview()">🎬 不用登录，体验 APP 演示</button>
+      <button id="bb-teacher-gate" type="button" class="bb-google-login" style="margin:15px auto 3px;background:#64401f;border:1px solid #f0bc74;color:#fff5df;font-size:13px" onclick="bbOpenTeacherPreview()">🎓 교수님 전용 작품 확인</button>
+      <p class="text-xs mt-2 text-amber-100/80" id="bb-teacher-help">제출 자료의 교수님 전용 QR 코드 또는 링크로 바로 접속할 수 있습니다.</p>
       <button type="button" class="bb-auth-small" onclick="bbRetryAuth()">重新检查授权 / 권한 다시 확인</button>
       <button type="button" class="bb-auth-small" onclick="bbSignOut()">退出当前账号 / 로그아웃</button>
     </div>
@@ -2855,7 +2856,6 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
     <section id="view-home" class="view-section flex-col items-center justify-center min-h-[82dvh] py-4">
       <div class="w-full max-w-4xl mx-auto">
         <!-- ONLY when an invitation exists; never lead the home with study comparison. -->
-        <button type="button" id="bb-demo-home-invite-notice" onclick="bbDemoGoInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-dashed border-amber-300/70 bg-[#3b2a1a] px-4 py-3 text-amber-100 shadow-lg cursor-pointer" aria-live="polite"></button>
         <button type="button" id="duo-home-invite-notice" onclick="duoOpenInvites()" class="hidden w-full mb-4 text-left rounded-2xl border border-amber-300/45 bg-[#4b3020]/95 px-4 py-3 text-amber-100 shadow-lg hover:bg-[#5b3a25] transition cursor-pointer" aria-live="polite"></button>
         <!-- Two compact progress bars, always visible as soon as the bakery door opens. -->
         <div id="bb-home-duo-progress" class="bb-week-strip" aria-label="两个人的学习进度">
@@ -2968,7 +2968,6 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
           <button onclick="selectTimerMinutes(60)" data-min="60" class="timer-preset-btn btn-brass py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">60分钟</button>
           <button onclick="selectTimerMinutes(90)" data-min="90" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">90分钟</button>
           <button onclick="selectTimerMinutes(120)" data-min="120" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">120分钟</button>
-          <button onclick="selectTimerDemo()" data-min="demo" class="timer-preset-btn btn-wood py-2.5 rounded-xl text-[11px] sm:text-xs font-bold text-amber-300 cursor-pointer" title="课堂演示用：8秒倒计时（不计入真实学习）">🎬 8秒测试</button>
         </div>
 
         <div class="mt-3 flex gap-2 items-center justify-center flex-wrap">
@@ -2987,13 +2986,7 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
           <span class="text-[11px] text-amber-200/50 mt-2">面团正在后台醒发中</span>
         </div>
         <p id="timer-wake-schedule" class="text-xs text-amber-200/80 mb-3">Wake Break · 学习中最长60分钟提醒一次</p>
-        <button type="button" onclick="selectWakeBreakDemo()" class="w-full text-xs text-amber-300 underline underline-offset-4 mb-4 cursor-pointer">🎬 演示：8秒学习＋10秒动作烘焙（不计正式记录）</button>
-        <div id="bb-full-demo-callout" class="rounded-2xl p-3.5 mb-4 border border-dashed border-amber-300/45 bg-[#392317] text-amber-50 text-left">
-          <div class="flex items-center justify-between gap-2 mb-1"><strong class="text-sm">🎬 完整测试模式 · 8秒计时 + 10秒烘焙</strong><span class="rounded-lg bg-[#705035] px-2 py-1 text-[10px]">DEMO / 테스트</span></div>
-          <p class="text-xs text-amber-200/80 mb-3">演示数据与正式学习时间分开。烘焙结束后可模拟20小时，并发送朋友真正能收到的测试邀请。</p>
-          <div class="flex gap-2 flex-wrap"><button type="button" onclick="bbDemoBegin()" class="btn-brass rounded-xl px-4 py-2.5 text-xs font-bold">▶ 进入完整测试</button><button type="button" onclick="bbDemoExit()" class="btn-wood rounded-xl px-3 py-2.5 text-xs">退出测试</button></div>
-          <p id="bb-demo-current-state" class="mt-2 text-xs text-amber-200/75" aria-live="polite"></p>
-        </div>
+
 
         <div class="flex items-center justify-center gap-3">
           <button id="timer-toggle-btn" onclick="toggleWorkTimer()" class="btn-brass flex-1 py-3.5 rounded-2xl font-bold text-base cursor-pointer">
@@ -3353,7 +3346,6 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
           <p id="ready-note-hint" class="text-xs text-amber-200/65 mt-2">구운 빵에 메모를 붙일 수 있어요. 나중에 빵집에서 수정할 수도 있어요.</p>
         </div>
         <button onclick="saveBreadToBakery()" class="btn-brass w-full sm:w-auto sm:px-12 py-4 rounded-2xl font-bold text-lg cursor-pointer">放进我的面包铺</button>
-        <button id="bb-demo-next-btn" onclick="bbDemoGoInvites()" class="hidden btn-wood mx-auto mt-3 w-full sm:w-auto sm:px-8 py-3 rounded-xl text-sm font-bold">🎟 下一步：模拟20小时并邀请朋友</button>
       </div>
     </section>
 
@@ -3486,24 +3478,9 @@ body.bb-camera-active #window-particles,body.bb-camera-active #corner-seasonal-p
             <div id="duo-chat-actions" class="flex flex-wrap gap-2 mt-3"></div>
             <p id="duo-chat-hint" class="text-xs text-amber-300/70 mt-2"></p>
           </section>
-           <div id="bb-classroom-invite" class="hidden mt-6 rounded-2xl border border-amber-300/45 bg-[#291a13] p-4 sm:p-5 text-amber-100">
-             <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-black text-lg">🎟 20小时邀请函 · 双人真实测试</h3><span class="text-[10px] font-bold rounded-lg px-2 py-1 bg-[#775332]">DEMO · 不计正式记录</span></div>
-             <p class="text-xs text-amber-200/80 mt-2">你和朋友分别用自己的账号打开 APP。模拟学习时间不会写入真实学习表；测试邀请会通过 Supabase 发送到对方账号。</p>
-             <div id="bb-teacher-caption" class="hidden rounded-lg mb-3 p-3 bg-[#51381e] text-xs text-amber-200">🎓 正式版真实记录（只读）。8秒学习、10秒摄像头烘焙可体验；课堂邀请不会修改正式记录。</div>
-             <button id="bb-teacher-switch" type="button" onclick="bbTeacherSwitchSide()" class="hidden btn-wood mb-3 rounded-xl px-3 py-2 text-xs">⇄ 切换到朋友视角，查看收到的邀请</button>
-             <div id="bb-demo-progress" class="text-sm mt-3 rounded-xl p-3 bg-[#3e291c]">正在读取两个账号的演示进度…</div>
-             <div class="flex flex-wrap gap-2 mt-3">
-               <button type="button" onclick="bbDemoSimulate20()" class="btn-brass rounded-xl px-3 py-2.5 text-xs font-bold">✓ 模拟我本周已学20小时</button>
-               <button type="button" onclick="bbDemoLoad(true)" class="btn-wood rounded-xl px-3 py-2.5 text-xs">↻ 收取测试邀请</button>
-             </div>
-             <div class="mt-4"><label class="text-xs font-bold block mb-1.5" for="bb-demo-cafe">选一张自己的咖啡心愿卡</label><select id="bb-demo-cafe" class="w-full bg-[#fff0d7] text-[#3a281b] rounded-xl p-2.5 text-sm"></select>
-               <button type="button" onclick="bbDemoSendInvite()" class="btn-brass mt-2 w-full rounded-xl py-3 font-bold text-sm">💌 发送真正的测试邀请给朋友</button>
-             </div>
-             <p id="bb-demo-inbox-hint" class="text-xs text-amber-200/80 mt-3" aria-live="polite">朋友的 APP 打开或重新进入时会显示邀请。已授权通知的设备也会尝试推送。</p>
-             <div id="bb-demo-inbox" class="space-y-2 mt-3"></div>
-           </div>
+           <div id="bb-teacher-caption" class="hidden rounded-lg mt-4 mb-3 p-3 bg-[#51381e] text-xs text-amber-200">🎓 실제 공부 기록과 카페, 초대장을 읽기 전용으로 확인할 수 있습니다.</div>
+           <button id="bb-teacher-switch" type="button" onclick="bbTeacherSwitchSide()" class="hidden btn-wood mb-3 rounded-xl px-3 py-2 text-xs">⇄ 切换到朋友视角，查看收到的邀请</button>
            <div class="mt-6 border-t border-amber-300/15 pt-4 text-right">
-             <button id="duo-wish-demo-trigger" onclick="duoToggleDemoUnlock()" type="button" class="hidden text-amber-200/60 underline underline-offset-4 text-xs cursor-pointer">🎟 课堂演示：邀请流程</button>
           </div>
           <div id="duo-preview-panel" style="display:none" class="mt-4 rounded-2xl p-4 sm:p-5 bg-[#241810] border border-dashed border-amber-400/35" aria-live="polite"></div>
         </div>
@@ -4966,7 +4943,7 @@ window.BREAD_BREAK_SUPABASE = {
       workTimerRestoredKey=key;
       let saved;
       try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){saved=null;}
-      if(!saved||saved.v!==1)return;
+      if(!saved||saved.v!==1||saved.demo)return;
       if(!Number.isFinite(saved.total)||!Number.isFinite(saved.remaining)||saved.total<=0
         ||saved.remaining<0||saved.remaining>saved.total)return;
       appState.timerTotalSeconds=saved.total;
@@ -5088,6 +5065,7 @@ window.BREAD_BREAK_SUPABASE = {
       showToast(appState.timerCompletionPending?'学习分钟正在同步，网络恢复后会继续重试':'学习时间已保存并累计');
     }
     function selectTimerDemo() {
+      return; // Classroom-only feature disabled in submission build.
       selectTimerMinutes(40);
       appState.timerTotalSeconds=8;
       appState.timerRemainingSeconds=8;
@@ -5099,6 +5077,7 @@ window.BREAD_BREAK_SUPABASE = {
       showToast(duoL('wakeDemoNotCount'));
     }
     function selectWakeBreakDemo(){
+      return; // Classroom-only feature disabled in submission build.
       selectTimerMinutes(120);
       appState.timerTotalSeconds=16;
       appState.timerRemainingSeconds=16;
@@ -6447,7 +6426,7 @@ window.BREAD_BREAK_SUPABASE = {
       confirmRemove:['删除这张心愿卡吗？','Delete this wish card?','이 위시카드를 삭제할까요?'],
       me:['我','Me','나'],friend:['她','Her','친구'],
       owner:['当前使用者','Using as','현재 사용자'],
-      timerExplain:['只有完整结束的30/60/90/120分钟计时才会累计；8秒演示不计入。','Only complete 30/60/90/120 min sessions count. Demo excluded.','30/60/90/120분 타이머 완료만 기록되며, 시연은 제외돼요.'],
+      timerExplain:['学习时间按正式计时记录累计。','Study time is recorded from normal study sessions.','정식 공부 타이머의 학습 시간이 기록됩니다.'],
       noSave:['保存失败，请重试。','Save failed. Try again.','저장에 실패했어요. 다시 시도해 주세요.'],
       roleLocked:['请先完成或重置当前计时。','Complete or reset your timer first.','타이머를 완료하거나 초기화해 주세요.'],
       backHome:['← 返回主页','← Home','← 홈으로'],
@@ -6582,7 +6561,7 @@ window.BREAD_BREAK_SUPABASE = {
     const bbTeacherMode=/^[A-Za-z0-9_-]{40,80}$/.test(bbReviewToken);
     const duoCloud={enabled:!bbTeacherMode&&!!(BB_CFG.url&&BB_CFG.publishableKey),api:null,user:null,role:null,ready:false,channel:null,loading:false,refreshJob:0,chatReady:false};
     // Full classroom demonstration: session flag only, never modifies bb_sessions.
-    let bbDemoActive=sessionStorage.getItem('bb_classroom_mode')==='1'; // Reviewer defaults to the same formal app; classroom demo is optional.
+    let bbDemoActive=false; sessionStorage.removeItem('bb_classroom_mode'); // Reviewer defaults to the same formal app; classroom demo is optional.
     let bbDemoInboxOnly=false; // allow viewing a received demo invitation without changing a real running timer
     const bbDemoState={progress:[],invites:[],ready:false,busy:false,lastIncomingKey:'',pollTimer:null};
     const bbDemoLimit=1200;
@@ -6621,7 +6600,7 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function bbReviewerReadOnly(){
       if(!bbTeacherMode)return false;
-      showToast(({zh:'教授只读查看：原始记录不会被修改。课堂演示功能可以正常体验。',en:'Read-only review: records cannot be changed. The classroom demo is available.',ko:'읽기 전용 확인: 원본 기록은 수정되지 않습니다. 수업 시연은 사용할 수 있습니다.'})[currentLanguage]);
+      showToast(({zh:'教授只读查看：原始记录不会被修改。',en:'Read-only review: records cannot be changed.',ko:'읽기 전용 확인: 원본 기록은 수정되지 않습니다.'})[currentLanguage]);
       return true;
     }
     function bbTeacherSwitchSide(){
@@ -6633,9 +6612,9 @@ window.BREAD_BREAK_SUPABASE = {
     function bbTeacherStrings(){
       if(!bbTeacherMode)return;
       const d={
-        zh:['🎓 教授查看正式版 · 返回登录','🎓 正式 BREAD BREAK! · 正在查看真实学习记录、咖啡厅和邀请（只读）。可以体验8秒学习与10秒摄像头烘焙；课堂模拟邀请不会修改真实记录。','⇄ 查看两位成员的真实记录'],
-        en:['🎓 Read-only live app · Sign in','🎓 BREAD BREAK! live data: authentic study logs, cafés and invitations, read-only. Try the 8-second timer and 10-second camera baking; classroom invitations remain simulated.','⇄ Switch between the two real members'],
-        ko:['🎓 실제 앱 읽기 전용 · 로그인','🎓 BREAD BREAK! 실제 공부 기록, 카페, 초대장을 읽기 전용으로 확인합니다. 8초 공부와 실제 카메라 10초 굽기도 체험할 수 있으며 시연 초대장은 실제 기록을 수정하지 않습니다.','⇄ 두 사람의 실제 기록 전환']
+        zh:['🎓 教授查看正式版 · 返回登录','🎓 正式 BREAD BREAK! · 正在查看真实学习记录、咖啡厅和邀请（只读）。原始记录不会被修改。','⇄ 查看两位成员的真实记录'],
+        en:['🎓 Read-only live app · Sign in','🎓 BREAD BREAK! live data: authentic study logs, cafés and invitations, read-only. Original records cannot be changed.','⇄ Switch between the two real members'],
+        ko:['🎓 실제 앱 읽기 전용 · 로그인','🎓 BREAD BREAK! 실제 공부 기록, 카페, 초대장을 읽기 전용으로 확인합니다. 원본 기록은 수정되지 않습니다.','⇄ 두 사람의 실제 기록 전환']
       }[currentLanguage]||[];
       const exit=document.getElementById('bb-teacher-exit');if(exit){exit.classList.remove('hidden');exit.textContent=d[0];}
       const caption=document.getElementById('bb-teacher-caption');if(caption){caption.classList.remove('hidden');caption.textContent=d[1];}
@@ -6643,9 +6622,11 @@ window.BREAD_BREAK_SUPABASE = {
     }
     function bbTeacherGateLanguage(){
       const gateBtn=document.getElementById('bb-teacher-gate');if(!gateBtn)return;
-      gateBtn.textContent=({zh:'🎓 教授查看正式版（需访问码）',en:'🎓 Read-only review (access code)',ko:'🎓 교수님 실제 앱 확인 (접근 코드)'})[currentLanguage];
+      gateBtn.textContent=({zh:'🎓 教授专用作品查看（访问码）',en:'🎓 Instructor review (access code)',ko:'🎓 교수님 전용 작품 확인 (접근 코드)'})[currentLanguage];
+      const help=document.getElementById('bb-teacher-help');if(help)help.textContent=({zh:'扫描提交资料中的教授专用二维码，或打开专用链接即可直接进入。',en:'Scan the instructor QR code or open the private review link in the submitted documentation.',ko:'제출 자료의 교수님 전용 QR 코드 또는 링크로 바로 접속할 수 있습니다.'})[currentLanguage];
     }
     function bbDemoBegin(){
+      return; // Classroom-only feature disabled in submission build.
       if(!appState.timerDemoFlow && appState.timerOwner &&
          (appState.timerRunning || appState.timerTotalSeconds-appState.timerRemainingSeconds>=60)){
         showToast('请先点击「结束并保存已学时间」后再开始课堂演示，避免丢失真实学习时间');return;
@@ -6664,6 +6645,7 @@ window.BREAD_BREAK_SUPABASE = {
       bbDemoRender();duoRender();showToast('已退出测试模式。真实学习时间与收藏保持不变。');
     }
     function bbDemoGoInvites(){
+      return; // Classroom-only feature disabled in submission build.
       const realSessionActive=appState.timerRunning&&!appState.timerDemoFlow ||
         (appState.timerOwner&&!appState.timerDemoFlow&&appState.timerRemainingSeconds<appState.timerTotalSeconds);
       if(realSessionActive)bbDemoInboxOnly=true;
@@ -6726,6 +6708,7 @@ window.BREAD_BREAK_SUPABASE = {
       bbTeacherStrings();
     }
     async function bbDemoLoad(manual=false){
+      return; // Classroom-only feature disabled in submission build.
       if(!duoCloud.enabled||!duoCloud.ready||bbDemoState.busy)return;
       bbDemoState.busy=true;
       try{
@@ -6748,6 +6731,7 @@ window.BREAD_BREAK_SUPABASE = {
       finally{bbDemoState.busy=false;}
     }
     async function bbDemoSimulate20(){
+      return; // Classroom-only feature disabled in submission build.
       if(bbTeacherMode){
         const user_id=duoCloud.user.id,week_start=duoWeekKey(Date.now());
         let entry=bbDemoState.progress.find(x=>x.user_id===user_id&&x.week_start===week_start);
@@ -6770,6 +6754,7 @@ window.BREAD_BREAK_SUPABASE = {
       }catch(e){showToast('模拟20小时失败：'+(e?.message||''));}
     }
     async function bbDemoSendInvite(){
+      return; // Classroom-only feature disabled in submission build.
       if(bbTeacherMode){
         if(bbDemoProgressOf(duoState.active)<1200){showToast(({zh:'请先模拟达到20小时',en:'Simulate 20 hours first',ko:'먼저 20시간을 시뮬레이션해 주세요'})[currentLanguage]);return;}
         const select=document.getElementById('bb-demo-cafe');
@@ -6797,6 +6782,7 @@ window.BREAD_BREAK_SUPABASE = {
       }catch(e){showToast('邀请发送失败：'+(e?.message||''));}
     }
     async function bbDemoReply(id,status){
+      return; // Classroom-only feature disabled in submission build.
       if(bbTeacherMode){
         const inv=bbDemoState.invites.find(x=>x.id===id && x.recipient_id===duoCloud.user?.id);
         if(inv&&['accepted','later'].includes(status)){inv.status=status;bbDemoRender();showToast(({zh:'模拟邀请已回复',en:'Demo invitation answered',ko:'시연 초대에 답장했어요'})[currentLanguage]);}
@@ -6825,6 +6811,7 @@ window.BREAD_BREAK_SUPABASE = {
       });
     }
     function bbDemoWatch(){
+      return; // Classroom-only feature disabled in submission build.
       if(bbDemoState.pollTimer)return;
       if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',evt=>{
         if(evt.data?.type==='bb-demo-invite-notification')bbDemoGoInvites();
@@ -7030,6 +7017,7 @@ window.BREAD_BREAK_SUPABASE = {
     }
     // This is an isolated preview, NEVER a database write, account switch, or time modification.
     function duoToggleDemoUnlock(){
+      return; // Classroom-only feature disabled in submission build.
       duoPreviewUnlock=!duoPreviewUnlock;
       duoPreviewStage='choose';
       duoPreviewWishId='';
